@@ -1,4 +1,4 @@
-// This file is used to standardize content's title format: "upload_time, title [id].ext"
+// This file is used to standardize content's title format:  %(upload_time)s, %(title)s [%(id)s].%(ext)s
 // It assumes that you downloaded the description file as a shortcut to extract
 // the content metadata and its title is in the standard format.
 package main

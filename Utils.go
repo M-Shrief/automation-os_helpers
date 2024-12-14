@@ -47,11 +47,35 @@ func MatchSearch(target string, searchPool []string) (string, error) {
 	return matched[0], nil
 }
 
+// Get the file that matches a unique string from the searchPool of strings
+// Returns error, if there's multiple matches or none
+func MatchSearchByUniqueStr(uniqueStr string, searchPool []string) (string, error) {
+	var matched []string
+	for i := 0; i < len(searchPool); i++ {
+		item := searchPool[i]
+		idx := strings.Index(item, uniqueStr)
+		if idx == -1 {
+			continue
+		}
+		matched = append(matched, item)
+	}
+
+	// Return an empty string, and don't do
+	if len(matched) > 1 {
+		return "", fmt.Errorf("Multiple matches")
+
+	}
+	if len(matched) < 1 {
+		return "", fmt.Errorf("No Matches found")
+	}
+	return matched[0], nil
+}
+
 // Get all files which have one of the extensions in the specified root path.
 func GetFilesByExt(root string, exts []string) []string {
 	var a []string
 	filepath.WalkDir(root, func(s string, d fs.DirEntry, e error) error {
-		if e != nil {
+		if e != nil || d.IsDir() {
 			return e
 		}
 		for i := 0; i < len(exts); i++ {
@@ -60,6 +84,23 @@ func GetFilesByExt(root string, exts []string) []string {
 				return nil
 			}
 		}
+		return nil
+	})
+	return a
+}
+
+// Get all files which have the Unique String in its title, in the specified root path.
+func GetFilesByUniqueStr(root string, uniqueStr string) []string {
+	var a []string
+	filepath.WalkDir(root, func(s string, d fs.DirEntry, e error) error {
+		if e != nil || d.IsDir() {
+			return e
+		}
+		if strings.Index(d.Name(), uniqueStr) != -1 {
+			a = append(a, s)
+			return nil
+		}
+
 		return nil
 	})
 	return a
