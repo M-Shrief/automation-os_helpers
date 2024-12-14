@@ -24,7 +24,7 @@ Guides:
 - reverse download order: `--playlist-reverse`
 - Embed subtitles: `--embed-subs`, add ` --sub-langs en` to choose languages to be downloaded, prefix with ` --sub-langs -en` to exclude.
 examples:
-- download a single video: `yt-dlp -f 134+139 --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '---min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8'`
+- download a single video: `yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -f 134+139`
 - downloading from source that doesn't include ordering in their naming conventions:
 	`yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s].%(ext)s"`
 - Download a playlist into a Creator's folder:
@@ -41,6 +41,7 @@ examples:
 - Select certain files from torrent: `--select-files file_name,file_name,...etc`
 - From a file: `$ aria2c -i uris.txt`
 - user agent (if we get 403 error): `-U "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"`
+- Use `--continue` to skip already downloaded file and complete other ones.
 # FFmpeg
 
 - Compress mp3 audio to another bitrate: `ffmpeg -i input.mp3 -b:a 128k output.mp3`
@@ -49,9 +50,9 @@ examples:
 - Convert mkv to mp4: `ffmpeg -i input.mkv -codec copy output.mp4`
 - Extract audio
 	`ffmpeg -i video.mp4 -map 0:a -acodec copy audio.m4a`
-- Combine audios
-	`ffmpeg -f concat -i audio.txt -c copy output.m4a`
-	put file name in audio.txt, like this:
+- Combine audios/videos
+	`ffmpeg -f concat -i 00.txt -c copy output.m4a`
+	put file name in 00.txt, like this:
 	```audio.txt
 	file 'audio_1.m4a'
 	file 'audio_2.m4a'
