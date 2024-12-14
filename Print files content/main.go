@@ -1,3 +1,7 @@
+// This script assumes you made a file like "root/MapContent" with the script inside it MapContent.
+// This scripts map the content in root path == "../.."",
+// Then it delete all the previos output in MapContent file, if found
+// Then it maps all the content found in root, and output it in JSON format in MapContent file
 package main
 
 import (
@@ -11,7 +15,7 @@ import (
 
 func main() {
 	// Delete old files
-	files := GetFilesByExt("../", []string{".html"})
+	files := GetFilesByExt("../", []string{".json"})
 	for _, f := range files {
 		os.Remove(f)
 	}
