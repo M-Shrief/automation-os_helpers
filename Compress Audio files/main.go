@@ -12,9 +12,9 @@ func main() {
 	// Get All mp3 audio files
 	files := GetFilesByExt(".", []string{".mp3"})
 
-	// Compress mp3 and convert it to m4a: ffmpeg -i audio.mp3 -c:a aac audio.m4a
 	for _, e := range files {
 		fmt.Println("//////////////////////////")
+		// Compress mp3 and convert it to m4a: ffmpeg -i audio.mp3 -c:a aac audio.m4a
 		args := []string{
 			"-i",
 			fmt.Sprintf("%v", e),
@@ -23,11 +23,20 @@ func main() {
 			fmt.Sprintf("%v%v", e[:len(e)-len(".mp4")], ".m4a"),
 		}
 
+		// Compress mp3 by changing its bitrate, mainly 128k bitrate: ffmpeg -i input.mp3 -b:a 128k output.mp3
+		// args := []string{
+		// 	"-i",
+		// 	fmt.Sprintf("%v", e),
+		// 	"-b:a",
+		// 	"128k",
+		// 	fmt.Sprintf("compressed-%v", e),
+		// }
+
 		output, err := RunCMD("ffmpeg", args, true)
 		if err != nil {
 			fmt.Println("Error:", output)
 		} else {
-			fmt.Printf("%v has been compressed and converted to m4a\n", e)
+			fmt.Printf("%v has been compressed\n", e)
 		}
 		fmt.Println("//////////////////////////")
 	}
