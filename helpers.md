@@ -3,7 +3,7 @@ Guides:
 
 # yt-dlp
 
-- list formats: `-F` , choose formats like: `-f 134+139` 
+- list formats: `-F` , choose formats like: `-f 134+139`, if different videos have different formats available use slashed, left ones have precedence: `-f 22/17/18`
 - use file that contains links for downloads: `-a FilePath`
 - control output form: 	-o, like:
 	- `-o "%(playlist)s/%(playlist_index)s - %(title)s [%(id)s].%(ext)s"`
@@ -23,16 +23,21 @@ Guides:
 - Skip playlist meta data: `--no-write-playlist-metafiles`
 - reverse download order: `--playlist-reverse`
 - Embed subtitles: `--embed-subs`, add ` --sub-langs en` to choose languages to be downloaded, prefix with ` --sub-langs -en` to exclude.
+- Extractors:
+  - using po_token when I get 403 error for certain formats:
+	- First, I get a po token from an embedded video: https://www.youtube.com/embed/aqz-KE-bpKQ,
+	- open console.Network, filter by: `v1/player`,
+	- in the request headers it'll have: `serviceIntegrityDimensions.poToken`,
+	- then add: `--extractor-args "youtube:player-client=web;po_token=web+PO_TOKEN_VALUE_HERE"`
 examples:
-- download a single video: `yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -f 134+139`
-- downloading from source that doesn't include ordering in their naming conventions:
-	`yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s].%(ext)s"`
+- download a single video: `yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s].%(ext)s" -f 134+139`
 - Download a playlist into a Creator's folder:
 	`yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(uploader)s/%(playlist)s/%(playlist_index)s - %(title)s [%(id)s].%(ext)s"`
 - Split videos chapters:
 	- `yt-dlp --write-description --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s]/00.%(ext)s" --split-chapters -o "chapter:%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s]/%(section_number)s - %(section_title).200s.%(ext)s" -f ` main video named 00.%(ext)s
 	- An example of installing Q&A series, which I split its chapters, waiting to see what to keep and what to delete: `yt-dlp -f 134+139 --write-description --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, #%(playlist_index)s - [%(id)s].%(ext)s" --split-chapters -o "chapter:%(upload_date>%Y-%m-%d)s, Q&A %(playlist_index)s - %(section_title).100s [%(id)s].%(ext)s"`
 	- Note: 
+
 		- the second -o is for naming the chapter it self after proccessing.
 		- and the videos are supposed to be called "Q&A #2"....etc.
 # aria2 
@@ -40,10 +45,9 @@ examples:
 	- More performance, more resources: `--min-split-size=1M --max-connection-per-server=16 --max-concurrent-downloads=16 --split=16` 
 - Select certain files from torrent: `--select-files file_name,file_name,...etc`
 - From a file: `$ aria2c -i uris.txt`
-- user agent (if we get 403 error): `-U "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"`
+- user agent (if we get 403 error): `-U "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36"`
 - Use `--continue` to skip already downloaded file and complete other ones.
 # FFmpeg
-
 - Compress mp3 audio to another bitrate: `ffmpeg -i input.mp3 -b:a 128k output.mp3`
 	- choose different bitrate if you want: 96k,112k,128k,160k,192k,256k,320k
 - Convert and comperss mp3 to m4a: `ffmpeg -i audio.mp3 -c:a aac audio.m4a`
@@ -61,6 +65,10 @@ examples:
 	```
 - Clip video:
 	`ffmpeg -i input.mp4 -ss 00:01:20 -to 00:02:45 -c copy output.mp4`
+- for Videos which have AC3 audio, which doesn't work in the browser:
+	- Extract AC3 audio: `ffmpeg -i video.mp4 -map 0:a -acodec copy audio.ac3`
+	- Convert AC3 to MP3: `ffmpeg -i audio.ac3 -c:a libmp3lame audio.mp3`
+	- add the new audio to video: `ffmpeg -i video.mp4 -i audio.mp3 -c:v copy -c:a aac -map 0:v -map 1:a new-video.mp4`
 # Print Files structure into HTML file with links to files.
 
 - Print files structure from the current file.
@@ -89,6 +97,22 @@ $ tree filename -H ./filename -o filename.html --dirsfirst -h --du
 - Continue: `httrack --continue --path example.org`
 - Update: `httrack --update --path article-x`
 - External depth `--ext-depth=0`
+
+# Wget
+Example: `wget --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36"`
+example to resume: `wget -nc -r -l inf --no-remove-listing --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" --reject-regex "/search|/rss" --compression=auto`
+	- then we neet to fix the links so we use: `wget -m -E -k -K -p --convert-links`
+Shortened options:
+	- ignore robot.txt: `-e robots=off`
+	- `-r` enables recursive downloading.
+	- `-p` downloads all files necessary for proper viewing, including images and CSS files.
+	- `-k` converts links to make them suitable for local viewing.
+	- `-K` keeps the file timestamp.
+	- `-A` specifies the file types to download.
+	- `-l` specifies the maximum depth of recursion
+	- `-c` option if you want to resume the download from the exact point where it was interrupted.
+	- `-N` option if you want to check the file's timestamp and resume the download if necessary.
+	- `-i` read urls from a file
 
 # Pandoc
 - from ODT to MD, without text wrapping
