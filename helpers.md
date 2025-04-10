@@ -3,7 +3,15 @@ Guides:
 
 # yt-dlp
 
-- list formats: `-F` , choose formats like: `-f 134+139`, if different videos have different formats available use slashed, left ones have precedence: `-f 22/17/18`
+- list formats: `-F` , choose formats like: `-f 134+139`
+	- if different videos have different formats available use slashed, left ones have precedence: `136/137/mp4/bestvideo,140/m4a/bestaudi`
+- Sorting Formats by using the `-S S` option:
+	- Download the smallest video available: `-S "+size,+br"`
+	- Download the best video available with the largest resolution but no better than 360p: `-S "res:360"`, or the best video with the smallest resolution if there is no video under 360p
+	- # Download the video with smallest resolution no worse than 360p, or the video with the largest resolution available if there is no such video, preferring better codec and then larger total bitrate for the same resolution: `"+res:360,codec,br"`, 
+	- Download the file that's no bigger than 50 MB: `"b[filesize<50M] / w"`, or the worst video (that also has audio) if there is no video under 50 MB
+	- Download the closest in size to 50 MB: `-S "filesize~50M"`
+
 - use file that contains links for downloads: `-a FilePath`
 - control output form: 	-o, like:
 	- `-o "%(playlist)s/%(playlist_index)s - %(title)s [%(id)s].%(ext)s"`
@@ -20,15 +28,19 @@ Guides:
 	- `1,2,3` to download the first 3 videos
 	- same as first but with range `1:3`
 	- `1::2` step by 2 until the end, like 1,3,5,7,...etc
+- Get a list of urls for the most popular videos from a channel, change `[:3]` for the number of videos you want: `yt-dlp --dump-json --flat-playlist "https://www.youtube.com/@LinusTechTips/videos?view=0&sort=p&flow=grid" | jq -s 'sort_by(-.view_count) | .[:3] | .[] | .url'`
+
 - Skip playlist meta data: `--no-write-playlist-metafiles`
 - reverse download order: `--playlist-reverse`
 - Embed subtitles: `--embed-subs`, add ` --sub-langs en` to choose languages to be downloaded, prefix with ` --sub-langs -en` to exclude.
+- Write thumbnail image to disk: `--write-thumbnail`
+- Write an internet shortcut file, depending on the current platform (.url, .webloc or .desktop). The URL may be cached by the OS: `--write-link`
 - Extractors:
-  - using po_token when I get 403 error for certain formats:
-	- First, I get a po token from an embedded video: https://www.youtube.com/embed/aqz-KE-bpKQ,
+  - using po_token when I get 403 error for certain formats - client: "web_embedded" - or because the video is age-restricted -- client: "web":
+	- First, I get a po token from an embedded video: `https://www.youtube.com/embed/aqz-KE-bpKQ`,
 	- open console.Network, filter by: `v1/player`,
 	- in the request headers it'll have: `serviceIntegrityDimensions.poToken`,
-	- then add: `--extractor-args "youtube:player-client=web;po_token=web+PO_TOKEN_VALUE_HERE"`
+	- then add: `--extractor-args "youtube:player-client=web_embedded;po_token=web_embedded+PO_TOKEN_VALUE_HERE"` 
 examples:
 - download a single video: `yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s].%(ext)s" -f 134+139`
 - Download a playlist into a Creator's folder:
@@ -47,6 +59,7 @@ examples:
 - From a file: `$ aria2c -i uris.txt`
 - user agent (if we get 403 error): `-U "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36"`
 - Use `--continue` to skip already downloaded file and complete other ones.
+- for SSL certiface error, you can skip the check if you want: `--check-certificate=false`
 # FFmpeg
 - Compress mp3 audio to another bitrate: `ffmpeg -i input.mp3 -b:a 128k output.mp3`
 	- choose different bitrate if you want: 96k,112k,128k,160k,192k,256k,320k
@@ -69,6 +82,8 @@ examples:
 	- Extract AC3 audio: `ffmpeg -i video.mp4 -map 0:a -acodec copy audio.ac3`
 	- Convert AC3 to MP3: `ffmpeg -i audio.ac3 -c:a libmp3lame audio.mp3`
 	- add the new audio to video: `ffmpeg -i video.mp4 -i audio.mp3 -c:v copy -c:a aac -map 0:v -map 1:a new-video.mp4`
+- Add subtitle:
+	- .ass subtitles: `ffmpeg -i video.mp4 -vf ass=subtitle.ass output.mp4`
 # Print Files structure into HTML file with links to files.
 
 - Print files structure from the current file.
@@ -99,21 +114,30 @@ $ tree filename -H ./filename -o filename.html --dirsfirst -h --du
 - External depth `--ext-depth=0`
 
 # Wget
-Example: `wget --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36"`
-example to resume: `wget -nc -r -l inf --no-remove-listing --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" --reject-regex "/search|/rss" --compression=auto`
-	- then we neet to fix the links so we use: `wget -m -E -k -K -p --convert-links`
-Shortened options:
-	- ignore robot.txt: `-e robots=off`
-	- `-r` enables recursive downloading.
-	- `-p` downloads all files necessary for proper viewing, including images and CSS files.
-	- `-k` converts links to make them suitable for local viewing.
-	- `-K` keeps the file timestamp.
-	- `-A` specifies the file types to download.
-	- `-l` specifies the maximum depth of recursion
-	- `-c` option if you want to resume the download from the exact point where it was interrupted.
-	- `-N` option if you want to check the file's timestamp and resume the download if necessary.
-	- `-i` read urls from a file
+Examples:
+- From an Brave AI:
+	- Mirror a wesbite: `wget --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" <website-url>`
+	- to resume we add `-c` and `-N`: `wget -N -c --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" -e robots=off <website-url>`	
+Explanatory notes for options:
+- `--mirror` This option tells wget to recursively download a website, including all files and subdirectories, as if it were a mirror.
+It's equivalent to using the `-r` option, but `--mirror `is more explicit. 
+- `--page-requisites`: This option makes wget download all the necessary files to display a complete webpage, including: Images,CSS files,JavaScript files and Other resources. the shorthand is `-p`.
+- `--convert-links`: This option converts links on the downloaded pages to be relative to the local files, rather than the original URL. This is useful for creating a local copy of a website that can be browsed offline. the shorthand: `-k` converts links to make them suitable for local viewing.
+- `--adjust-extension`: This option adds a file extension to the downloaded file if it doesn't already have one. For example, if the file is named "image", wget will rename it to "image.jpg" if it can determine the file type. `-A` specifies the file types to download.
+- `--compression=auto`: This option tells wget to automatically detect the compression type of the file and decompress it if necessary. This can be useful for downloading compressed files like ZIP or gzip archives.
+- `--no-check-certificate`: This option disables SSL certificate verification, allowing wget to connect to a server even if its certificate is invalid or untrusted.
+- ignore robot.txt: `-e robots=off`
+- `-nc`: This option tells wget to not download a file if it already exists. If the file is newer than the local copy, it will be overwritten.
+- `-l inf`: This option sets the maximum recursion depth to infinity (inf). This means that wget will continue to download files until it reaches the maximum depth specified by the server or a file system limit. you can use it like `-l 5`...etc
+- `--no-remove-listing`: This option tells wget not to remove the index files (index.html or index.htm) created in the download directory. This can be useful if you want to keep a record of the files downloaded.
+- `-K` keeps the file timestamp.
+- `-c` option if you want to resume the download from the exact point where it was interrupted.
+- `-N` option if you want to check the file's timestamp and resume the download if necessary. Note that the `-N` option will only work if you're resuming a recursive 
+download that was interrupted by a Ctrl+C signal. If you're resuming a download that was interrupted by a network error or a file system error, you may need to use the `-c` option alone.
+- `-i` read urls from a file
+- `--reject-regex` like `--reject-regex=.pdf$ http://example.com/` reject all pdf files or `--reject-regex "/search|/rss"` reject all links with this values  Make sure you reject share-links like facebook,linkedin...etc
 
+- `--accept-regex` is the opposite of the above.
 # Pandoc
 - from ODT to MD, without text wrapping
 ```

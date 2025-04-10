@@ -1,11 +1,55 @@
-## Update Mirrors lists:
+## Permissions
+- list files with permissions and owners:
+```
+$ ls -l
+```
+- change owner:
+```
+$ sudo chown -R owner:owner filename
+```
+- change permissions:
+```
+$ sudo chmod {code} directory/filename
+```
+codes:
+- 777: Gives full control (read, write, execute) to the owner, group, and others. This means anyone can read, write, and execute the file or directory.
+- 770: Gives full control to the owner and group, but only read access to others. This means the owner and group can read, write, and execute the file or directory, but others can only read it.
+- 750: Gives full control to the owner and read access to the group, but only read access to others. This means the owner can read, write, and execute the file or directory, the group can read it, but others can only read it.
+## Burn OS iso image
+```
+$ sudo dd bs=4M if=/path/to/manjaro.iso of=/dev/sd[drive letter] status=progress oflag=sync
+```
+## Updating Packages/Software
+- If you want to update only the minimal set of packages required for the system to function, you can use:
 ```cmd
-$ sudo pacman-mirrors --fasttrack 20 && sudo pacman -Syyu
+$ sudo pacman -Syyu base
+```
+- If you want to update the base packages and the development tools, you can use:
+```cmd
+$ sudo pacman -Syyu base dev
+```
+## Update Mirrors lists:
+- all:
+```
+$ sudo pacman-mirrors -c all && sudo pacman -Syu
+```
+- limited:
+```cmd
+$ sudo pacman-mirrors --fasttrack 20 && sudo pacman -Syu
+```
+error: can't sync database:
+```cmd
+$ sudo pacman-mirrors -f5 && sudo pacman -Syu
 ```
 
 ## Remove Pacman database lock:
 ```cmd
 $ sudo rm /var/lib/pacman/db.lck
+```
+## Packages
+- Remove Orphane packages (not needed or required): 
+```cmd
+$ sudo pacman -Rs $(pacman -Qdtq)
 ```
 
 ## Using Aria2 as default download utility
