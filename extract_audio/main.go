@@ -9,22 +9,32 @@ import (
 )
 
 func main() {
-	// Get All content files
-	files := GetFilesByExt(".", []string{".mp4", ".mp3", ".m4a", ".description"})
+	// Get mkv files
+	files := GetFilesByExt(".", []string{".mp4"})
 
+	// Extract audio from file: ffmpeg -i video.mp4 -map 0:a -acodec copy audio.m4a
 	for _, e := range files {
 		fmt.Println("//////////////////////////")
-		// Compress mp3 and convert it to m4a: ffmpeg -i audio.mp3 -c:a aac audio.m4a
 		args := []string{
 			"-i",
 			fmt.Sprintf("%v", e),
-			"-c:a",
-			"aac",
-			fmt.Sprintf("%v%v", e[:len(e)-len(".mp4")], ".m4a"),
+			"-map",
+			"0:a",
+			"-acodec",
+			"copy",
+			fmt.Sprintf("%v.m4a", e[0:len(e)-4]),
 		}
 
-	}
+		output, err := RunCMD("ffmpeg", args, true)
+		fmt.Println("---")
 
+		if err != nil {
+			fmt.Println("Error:", output)
+		} else {
+			fmt.Printf("%v's Video has been converted\n", e)
+		}
+		fmt.Println("//////////////////////////")
+	}
 }
 
 // Get all files which have one of the extensions in the specified root path.

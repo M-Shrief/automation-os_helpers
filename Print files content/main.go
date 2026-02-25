@@ -1,43 +1,52 @@
-// This script assumes you made a file like "root/MapContent" with the script inside it MapContent.
-// This scripts map the content in root path == "../.."",
-// Then it delete all the previos output in MapContent file, if found
-// Then it maps all the content found in root, and output it in JSON format in MapContent file
 package main
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
+	"slices"
 )
 
 func main() {
-	// Delete old files
-	files := GetFilesByExt("../", []string{".json"})
-	for _, f := range files {
-		os.Remove(f)
-	}
-
-	entries, err := os.ReadDir("../..")
+	entries, err := os.ReadDir(".")
 	if err != nil {
 		fmt.Printf("Error reading File: %v", err)
 	}
 
-	// Results: tree -J "Air Forces" -h --dirsfirst --du -o 'Air Forces.json'
+	limit_to_1_level := []string{""}
+
+	// Results: tree -J directory -h --dirsfirst --du -o directory.json
 	for _, e := range entries {
-		if e.IsDir() == false {
+		if !e.IsDir() {
 			continue
 		}
-		args := []string{
-			"-J",
-			fmt.Sprintf("../../%v", e.Name()),
-			"--dirsfirst",
-			"-h",
-			"--du",
-			"-o",
-			fmt.Sprintf("../%v.json", e.Name()),
+
+		args := []string{}
+
+		if slices.Contains(limit_to_1_level, e.Name()) {
+			args = []string{
+				"-J",
+				fmt.Sprintf("./%v", e.Name()),
+				"--dirsfirst",
+				"-h",
+				"--du",
+				"-L",
+				"1",
+				"-o",
+				fmt.Sprintf("./%v.json", e.Name()),
+			}
+		} else {
+			args = []string{
+				"-J",
+				fmt.Sprintf("./%v", e.Name()),
+				"--dirsfirst",
+				"-h",
+				"--du",
+				"-o",
+				fmt.Sprintf("./%v.json", e.Name()),
+			}
+
 		}
 		output, err := RunCMD("tree", args, true)
 
@@ -49,24 +58,6 @@ func main() {
 	}
 }
 
-// Get all files which have one of the extensions in the specified root path.
-func GetFilesByExt(root string, exts []string) []string {
-	var a []string
-	filepath.WalkDir(root, func(s string, d fs.DirEntry, e error) error {
-		if e != nil {
-			return e
-		}
-		for i := 0; i < len(exts); i++ {
-			if filepath.Ext(d.Name()) == exts[i] {
-				a = append(a, s)
-				return nil
-			}
-		}
-		return nil
-	})
-	return a
-}
-
 // RunCMD is a simple wrapper around terminal commands
 func RunCMD(path string, args []string, debug bool) (out string, err error) {
 
@@ -74,13 +65,16 @@ func RunCMD(path string, args []string, debug bool) (out string, err error) {
 
 	var b []byte
 	b, err = cmd.CombinedOutput()
+	if err != nil {
+
+	}
 	out = string(b)
 
 	if debug {
 		fmt.Println(strings.Join(cmd.Args[:], " "))
 
 		if err != nil {
-			fmt.Println("RunCMD ERROR")
+			fmt.Printf("RunCMD ERROR: %v", err)
 			fmt.Println(out)
 		}
 	}

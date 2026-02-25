@@ -1,17 +1,41 @@
 Guides:
 - take arguments inside `` not with it.
 
-# yt-dlp
+# Bash files
+- multiple commands in a bash file, run it as `bash commands.sh`, file:
+```sh
+#!/bin/bash
 
+command1
+
+command2
+
+command3
+```
+
+# yt-dlp
+Sources: 
+- Wiki: https://github.com/yt-dlp/yt-dlp/wiki
+	- PO Token Guide: https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide#cases-where-a-po-token-is-required
+- https://yt-dlp.memoryview.in/
+How-To:
+- simulate only: `-s`
 - list formats: `-F` , choose formats like: `-f 134+139`
-	- if different videos have different formats available use slashed, left ones have precedence: `136/137/mp4/bestvideo,140/m4a/bestaudi`
+	- best video with 360p and worst audio that's mp4 (like 134+233) `-f "bestvideo[height=360]+worstaudio[ext=mp4]"`
+	- different formates to fallout if the first ones is not available: `136/137/mp4/bestvideo,140/m4a/bestaudi`
+	- Dubbed Content: instead of discovering every code before downloading we can use this: `-f 134+"wa[ext=webm][format_note*=original]"` so that it downloads the worst audo (wa) with webm extension so it's: 249/250/251, and we specify that we want the original audio withoud a dub. if you want a dubbed audio for the content use `[lanuage=en]` instead of format_note.
+- Select final merged format: `--merge-output-format mp4`, you can chain it like `mp4/webm/mkv` but if want it to select only one format use only one.
 - Sorting Formats by using the `-S S` option:
 	- Download the smallest video available: `-S "+size,+br"`
 	- Download the best video available with the largest resolution but no better than 360p: `-S "res:360"`, or the best video with the smallest resolution if there is no video under 360p
-	- # Download the video with smallest resolution no worse than 360p, or the video with the largest resolution available if there is no such video, preferring better codec and then larger total bitrate for the same resolution: `"+res:360,codec,br"`, 
+	- # Download the video with smallest resolution no worse than 360p, or the video with the largest resolution available if there is no such video, preferring better codec and then larger total bitrate for the same resolution: `-S "+res:360,codec,br"`, 
 	- Download the file that's no bigger than 50 MB: `"b[filesize<50M] / w"`, or the worst video (that also has audio) if there is no video under 50 MB
 	- Download the closest in size to 50 MB: `-S "filesize~50M"`
-
+- download current live: `--live-from-start`
+- wait for a stream to happen, and specify minimum seconds between retries: `--wait-for-video MIN_SECONDS`
+- Combined sorting and filtering:
+	- smallest size: `-f best -S +size,+br,+res,+fps`
+- save comments: `--write-comments`
 - use file that contains links for downloads: `-a FilePath`
 - control output form: 	-o, like:
 	- `-o "%(playlist)s/%(playlist_index)s - %(title)s [%(id)s].%(ext)s"`
@@ -32,12 +56,12 @@ Guides:
 
 - Skip playlist meta data: `--no-write-playlist-metafiles`
 - reverse download order: `--playlist-reverse`
-- Embed subtitles: `--embed-subs`, add ` --sub-langs en` to choose languages to be downloaded, prefix with ` --sub-langs -en` to exclude.
+- Embed subtitles: `--embed-subs`, add `--sub-langs en` to choose languages to be downloaded, prefix with ` --sub-langs -en` to exclude.
 - Write thumbnail image to disk: `--write-thumbnail`
 - Write an internet shortcut file, depending on the current platform (.url, .webloc or .desktop). The URL may be cached by the OS: `--write-link`
-- Extractors:
-  - using po_token when I get 403 error for certain formats - client: "web_embedded" - or because the video is age-restricted -- client: "web":
-	- First, I get a po token from an embedded video: `https://www.youtube.com/embed/aqz-KE-bpKQ`,
+- Extractors Args:
+  - using po_token When I can't get all formats - use client:web_embedded - or because the video is age-restricted -- client: "web", also check "ios" if others doesn't work using the same po_token you got.:
+	- First, I get a po token from an embedded video: `https://www.youtube.com/embed/OcVBRxNi2cg`,
 	- open console.Network, filter by: `v1/player`,
 	- in the request headers it'll have: `serviceIntegrityDimensions.poToken`,
 	- then add: `--extractor-args "youtube:player-client=web_embedded;po_token=web_embedded+PO_TOKEN_VALUE_HERE"` 
@@ -45,9 +69,10 @@ examples:
 - download a single video: `yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s].%(ext)s" -f 134+139`
 - Download a playlist into a Creator's folder:
 	`yt-dlp --write-description --embed-chapters --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(uploader)s/%(playlist)s/%(playlist_index)s - %(title)s [%(id)s].%(ext)s"`
+- Smallest size: `-f best -S +size,+br,+res,+fps`
 - Split videos chapters:
 	- `yt-dlp --write-description --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s]/00.%(ext)s" --split-chapters -o "chapter:%(upload_date>%Y-%m-%d)s, %(title)s [%(id)s]/%(section_number)s - %(section_title).200s.%(ext)s" -f ` main video named 00.%(ext)s
-	- An example of installing Q&A series, which I split its chapters, waiting to see what to keep and what to delete: `yt-dlp -f 134+139 --write-description --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, #%(playlist_index)s - [%(id)s].%(ext)s" --split-chapters -o "chapter:%(upload_date>%Y-%m-%d)s, Q&A %(playlist_index)s - %(section_title).100s [%(id)s].%(ext)s"`
+	- An example of installing Q&A series, which I split its chapters, waiting to see what to keep and what to delete: `yt-dlp --write-description --external-downloader=aria2c --external-downloader-args '--min-split-size=1M --max-connection-per-server=8 --max-concurrent-downloads=8 --split=8' -o "%(upload_date>%Y-%m-%d)s, #%(playlist_index)s - [%(id)s].%(ext)s" --split-chapters -o "chapter:%(upload_date>%Y-%m-%d)s, Q&A %(playlist_index)s - %(section_title).100s [%(id)s].%(ext)s"`
 	- Note: 
 
 		- the second -o is for naming the chapter it self after proccessing.
@@ -65,8 +90,8 @@ examples:
 	- choose different bitrate if you want: 96k,112k,128k,160k,192k,256k,320k
 - Convert and comperss mp3 to m4a: `ffmpeg -i audio.mp3 -c:a aac audio.m4a`
 - Convert mkv to mp4: `ffmpeg -i input.mkv -codec copy output.mp4`
-- Extract audio
-	`ffmpeg -i video.mp4 -map 0:a -acodec copy audio.m4a`
+- Extract audio: `ffmpeg -i video.mp4 -map 0:a -acodec copy audio.m4a`
+- Extract video without the auido: `ffmpeg -i input.mp4 -an -c:v copy output.mp4`
 - Combine audios/videos
 	`ffmpeg -f concat -i 00.txt -c copy output.m4a`
 	put file name in 00.txt, like this:
@@ -84,8 +109,54 @@ examples:
 	- add the new audio to video: `ffmpeg -i video.mp4 -i audio.mp3 -c:v copy -c:a aac -map 0:v -map 1:a new-video.mp4`
 - Add subtitle:
 	- .ass subtitles: `ffmpeg -i video.mp4 -vf ass=subtitle.ass output.mp4`
-# Print Files structure into HTML file with links to files.
+# Tar files - Compression
+Examples:
+- 1: tar (create uncompressed archive) all files and directories in the current working directory recursively into an uncompressed tarball:
+`tar cvf filename.tar *`
 
+- 2: Untar (extract uncompressed archive) all files and directories in an uncompressed tarball recursively into the current working directory
+`tar xvf filename.tar`
+
+- 3: tar (create gzipped archive) all files and directories in the current working directory recursively into a tarball compressed with gzip
+`tar cvzf filename.tar.gz *`
+
+- 4: Untar (extract gzipped archive) all files and directories in a tarball compressed with gzip recursively into the current working directory
+`tar xvf filename.tar.gz` # Note: same options as 2 above
+
+- 5: tar (create bzip2'ed archive) all files and directories in the current working directory recursively into a tarball compressed with bzip2
+`tar cvjf filename.tar.bz2 *` # Note: little 'j' in options
+
+- 6: Untar (extract bzip2'ed archive) all files and directories in an tarball compressed with bzip2 recursively into the current working directory
+`tar xvf filename.tar.bz2` # Note: same options as 2 and 4 above
+
+- 7: tar (create xz'ed archive) all files and directories in the current working directory recursively into a tarball compressed with xz
+`tar cvJf filename.tar.xz *` # Note: capital 'J' in options
+
+- 8: Untar (extract xz'ed archive) all files and directories in an tarball compressed with xz recursively into the current working directory
+`tar xvf filename.tar.xz` # Note: same options as 2, 4, and 6 above
+
+Options:
+    -c, --create
+          create a new archive
+
+    -x, --extract, --get
+          extract files from an archive
+
+    -v, --verbose
+          verbosely list files processed
+
+    -z, --gzip
+          filter the archive through gzip
+
+    -j, --bzip2
+          filter the archive through bzip2
+
+    -J, --xz
+          filter the archive through xz
+
+    -f, --file=ARCHIVE
+          use archive file or device ARCHIVE
+# Tree
 - Print files structure from the current file.
 ```cmd
 $ tree -H . -o tree.html --dirsfirst -h --du
@@ -94,6 +165,9 @@ $ tree -H . -o tree.html --dirsfirst -h --du
 ```cmd
 $ tree filename -H ./filename -o filename.html --dirsfirst -h --du
 ```
+- Sorting by size:
+	- Sort by Size (Descending Order - Largest First): `tree -sh | sort -hr -k 2`
+	- Sort by Size (Ascending Order - Smallest First): `tree -sh | sort -h -k 2`
 # Httrack
 - Multiple Connections: `--stay-on-same-domain --keep-links=0 −−max−rate=409600  --connection-per-second=4 --sockets=8 −−keep−alive -v`
 - Mirror certain page: `--mirror --robots=0 --ext-depth=0 --depth=1 --near --stay-on-same-address --keep-links=0 --verbose`
@@ -115,7 +189,30 @@ $ tree filename -H ./filename -o filename.html --dirsfirst -h --du
 
 # Wget
 Examples:
-- From an Brave AI:
+- From Archivebox's issues: https://github.com/ArchiveBox/ArchiveBox/issues/191#issuecomment-475834386
+	```cmd
+	$ wget --server-response \
+	     --no-verbose \
+	     --mirror\
+	     --adjust-extension \
+	     --convert-links \
+	     --force-directories \
+	     --backup-converted \
+	     --compression=auto \
+	     -e robots=off \
+	     --restrict-file-names=unix \
+	     --timeout=60 \
+	     --warc-file=warc \
+	     --page-requisites \
+	     --no-check-certificate \
+	     --no-hsts \
+	     --recursive \
+	     --warc-file=$(date +%s) \
+	     --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/73.0.3683.75 Safari/537.36" \
+	     https://example.com
+	```
+	Note: you can remove `--mirror` and use `--span-hosts --no-parent --level={n}` set n is depth level
+- From Leo (Brave's AI):
 	- Mirror a wesbite: `wget --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" <website-url>`
 	- to resume we add `-c` and `-N`: `wget -N -c --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" -e robots=off <website-url>`	
 Explanatory notes for options:
@@ -143,12 +240,20 @@ download that was interrupted by a Ctrl+C signal. If you're resuming a download 
 ```
 $ pandoc filename.odt -o filename.md --wrap none
 ```
-# DOM
 
+# DOM
+- Miniflux
+	- get urls for feed's entries:
+		```js
+		$ let list = document.querySelectorAll(".item-meta-icons-external-url a")
+		$ for (const v of list) {
+		    console.log(v.href)
+		  }
+		```
 - Sometimes in youtube, there's duplicate videos in multiple playlists so we need to filter them
 	1 - get all videos from every playlist 
 		```js
-		$ let list = document.querySelectorAll("a#video-title")
+		$ let list = document.querySelectorAll("#video-title")
 		$ for (const v of list) {
 		    console.log(`${v.title}: ${v.href.slice(0,43)}`)
 		  } 
@@ -161,7 +266,22 @@ $ pandoc filename.odt -o filename.md --wrap none
 	  }
 	} 
 ```
-- query every content video/audio link from soundcloud (or apple podcast, google pod...etc), then print the item.href for download in the windows console
+- Get all playlists for a youtube channel in their `@channel/playlists` page, make sure to refresh the page before use and scroll down to the bottom to get all:
+```
+$ let count = 1
+$ let list = document.querySelectorAll(".yt-lockup-metadata-view-model-wiz__title")
+$ for (const v of list) {
+	console.log(count + ", " + v.text + ": https://www.youtube.com/playlist?" + v.href.slice(44))
+	count++
+  }
+$ list = document.querySelectorAll("ytd-grid-playlist-renderer a#video-title")
+$ for (const v of list) {
+	console.log(count + ", " + v.text + ": https://www.youtube.com/playlist?" + v.href.slice(44))
+	count++
+  }
+``` 
+
+- Query every content video/audio link from soundcloud (or apple podcast, google pod...etc), then print the item.href for download in the windows console
 
 ```js
 $ var list = document.querySelectorAll(".soundTitle__title") // that's for soundcloud, you need to use the correct selector for different websites
@@ -184,7 +304,16 @@ $ for(let i of list) {
 }
 
 ```
+# RSS
+- Youtube:
+	- Channel RSS
+		1 - get the channel_id from it's html page -> share channel -> copy channel's id
+		2 - then navigate to `https://www.youtube.com/feeds/videos.xml?channel_id={id}`
+	- Playlist RSS: get playlist id from its link, and then navigate to `https://www.youtube.com/feeds/videos.xml?playlist_id={playlist-id}`
 
+- For Substack, add /feed after the stack's url, like `https://tphuang.substack.com/` --> `https://tphuang.substack.com/feed`
 
+- Soundcloud, get user_id and use: `https://feeds.soundcloud.com/users/soundcloud:users:${idp -}/sounds.rss` 
 
-
+# cp (copy command)
+- `cp --recursive --update=none --verbose dir new_path/`
