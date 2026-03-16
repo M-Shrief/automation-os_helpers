@@ -21,7 +21,7 @@ Sources:
 How-To:
 - simulate only: `-s`
 - list formats: `-F` , choose formats like: `-f 134+139`
-	- best video with 360p and worst audio that's mp4 (like 134+233) `-f "bestvideo[height=360]+worstaudio[ext=mp4]"`
+	- best video with 720p or less, and worst audio that's mp4 (like 134+233) `-f "bestvideo[height<=720]+worstaudio[ext=mp4]"`
 	- different formates to fallout if the first ones is not available: `136/137/mp4/bestvideo,140/m4a/bestaudi`
 	- Dubbed Content: instead of discovering every code before downloading we can use this: `-f 134+"wa[ext=webm][format_note*=original]"` so that it downloads the worst audo (wa) with webm extension so it's: 249/250/251, and we specify that we want the original audio withoud a dub. if you want a dubbed audio for the content use `[lanuage=en]` instead of format_note.
 - Select final merged format: `--merge-output-format mp4`, you can chain it like `mp4/webm/mkv` but if want it to select only one format use only one.
@@ -57,7 +57,7 @@ How-To:
 - Skip playlist meta data: `--no-write-playlist-metafiles`
 - reverse download order: `--playlist-reverse`
 - Embed subtitles: `--embed-subs`, add `--sub-langs en` to choose languages to be downloaded, prefix with ` --sub-langs -en` to exclude.
-- Write thumbnail image to disk: `--write-thumbnail`
+- Embed thumbnail: `--embed-thumbnail`
 - Write an internet shortcut file, depending on the current platform (.url, .webloc or .desktop). The URL may be cached by the OS: `--write-link`
 - Extractors Args:
   - using po_token When I can't get all formats - use client:web_embedded - or because the video is age-restricted -- client: "web", also check "ios" if others doesn't work using the same po_token you got.:
@@ -192,7 +192,7 @@ Examples:
 - From Archivebox's issues: https://github.com/ArchiveBox/ArchiveBox/issues/191#issuecomment-475834386
 	```cmd
 	$ wget --server-response \
-	     --no-verbose \
+	     --verbose \
 	     --mirror\
 	     --adjust-extension \
 	     --convert-links \
@@ -313,7 +313,29 @@ $ for(let i of list) {
 
 - For Substack, add /feed after the stack's url, like `https://tphuang.substack.com/` --> `https://tphuang.substack.com/feed`
 
-- Soundcloud, get user_id and use: `https://feeds.soundcloud.com/users/soundcloud:users:${idp -}/sounds.rss` 
+- Soundcloud, get user_id and use: `https://feeds.soundcloud.com/users/soundcloud:users:${id}/sounds.rss`, you can find the user_id when clicking the `station` button. 
 
-# cp (copy command)
-- `cp --recursive --update=none --verbose dir new_path/`
+# Backup with rsync, cp or cpx
+- rsync (main): 
+- - Notes:
+	- base command `$ rsync --verbose --archive -P --mkpath /path/source/ path/destination/new_source/`
+	- **never** use `--delete` without `--backup` & `--backup-dir` because of the danger of losing data without getting them back. and use `--dry-run` as test before doing it. and make sure you specify the trailing slash after `/$source/` and putting a slash after destination `dest/$new/` and never use the parent dir as a destination without specifying $new as it will delete everything other than the new data.
+- - Options:
+	- `-v`, `--verbose`: Provides detailed output, listing the files as they are being transferred.
+	- `--archive`, `-a`, archive mode, equivalent to `-rlptgoD`. This option tells Rsync to sync directories recursively, transfer special and block devices, preserve symbolic links, modification times, groups, ownership, and permissions.
+	- Use the `--backup` flag with rsync when you want to preserve old versions of files that are being updated or deleted during synchronization. This is particularly useful for creating safe backups where accidental changes or deletions are reversible. example: `$ rsync -avh --backup --backup-dir="/path/dest/not-synced" /path/source/ path/destination/new_source/`
+	- `-P`, equivalent to `--partial --progress`. When this option is used, Rsync shows a progress bar during the transfer and keeps the partially transferred files. It is useful when transferring large files over slow or unstable network connections.
+	- `--delete` option, used to keep two directories truly in sync, it’s necessary to delete files from the destination directory if they are removed from the source. By default, rsync does not delete anything from the destination directory.	
+	- `--dry-run` option (or its alias, -n). A dry run simulates the transfer and reports which files would be created, updated, or deleted.
+	- `--compress`, `-z`. This option forces Rsync to compress the data as it is sent to the destination machine. Use this option only if the connection to the remote machine is slow.
+	- `--quiet`, `-q`. Use this option if you want to suppress non-error messages.
+	- `--exclude` & `--include`, example: `$ rsync -av --exclude='*.tmp' --exclude='*.log' --exclude='dist/' source_directory/ destination_directory/`
+- - Errors:
+	- Common Issue: “An extra, unwanted directory was created on my destination.”, You tried to copy the contents of your source directory into backups, but you ended up with an extra folder, like backups/source/. Troubleshooting Steps:
+		- This is almost always caused by a missing trailing slash on the source path.
+		- The Problem: Your command was likely `rsync -a source backups`. Without a trailing slash, rsync is designed to copy the source directory itself.
+		- The Solution: Add a trailing slash to the source path to copy only its contents. The correct command is rsync -a source/ backups.
+		- Best Practice: Master the Trailing Slash (/): Understanding the trailing slash is fundamental. Always double-check your source path: use `source/` to copy contents and `source` to copy the directory itself.
+
+- cp (copy command)
+	- `cp --recursive --update=none --verbose dir new_path/`
