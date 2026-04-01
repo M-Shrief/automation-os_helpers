@@ -149,3 +149,18 @@ Section "InputClass"
 EndSection
 """
 3 - Then add this Option before the `EndSection` keyword: `Option "XkbOptions" "keypad:pointerkeys"`
+## Bluetooth
+to restart the service:
+```
+$ sudo systemctl restart bluetoot
+```
+ if it didn't work
+```
+$ sudo modprobe -rv btusb
+$ sudo modprobe -v btusb
+$ sudo systemctl start bluetooth.service
+```
+enable on boot:
+```
+$ sudo systemctl enable bluetooth.service
+```
