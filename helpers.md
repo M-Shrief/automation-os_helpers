@@ -1,5 +1,78 @@
 Guides:
 - take arguments inside `` not with it.
+# uBlock Origin
+- Add this to myfilters to ban YouTube's shorts & Facebook's reels:
+	```txt
+	youtube.com##a[href*="/shorts/"]
+	youtube.com##[is-shorts]
+	youtube.com##yt-chip-cloud-chip-renderer:has(a[href*="/shorts/"])
+	youtube.com##ytd-reel-shelf-renderer
+	youtube.com##ytd-thumbnail-overlay-time-status-renderer[overlay-style="SHORTS"]
+	youtube.com###guide [title="Shorts"]
+	youtube.com##.ytd-mini-guide-entry-renderer[title="Shorts"]
+	youtube.com##.ytd-mini-guide-entry-renderer[aria-label="Shorts"]
+
+	youtube.com##.pivot-shorts
+	youtube.com##ytm-reel-shelf-renderer
+	youtube.com##ytm-search ytm-video-with-context-renderer [data-style="SHORTS"]
+
+	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-grid-video-renderer [overlay-style="SHORTS"]
+	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-video-renderer [overlay-style="SHORTS"]
+	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-rich-item-renderer [overlay-style="SHORTS"]
+
+	youtube.com##yt-tab-shape[tab-title="Shorts"]
+	youtube.com##ytd-browse[page-subtype="history"] ytd-reel-shelf-renderer
+
+	facebook.com##:is([aria-posinset],[aria-describedby]:not([aria-posinset])) [href="/reel/?s=ifu_see_more"]:upward([aria-posinset],[aria-describedby]:not([aria-posinset]))   
+	facebook.com##div[role="tablist"]:has-text(Stories):has-text(Reels):has-text(Rooms):upward(4)
+	```
+# Security
+## ClamAV
+ClamAV is a powerful open-source antivirus tool useful for scanning malware on Linux systems like Artix, which inherits much of its package management and system configuration from Arch Linux. Since Artix uses `pacman` as its package manager and supports systemd (or alternative init systems), installing and using ClamAV follows a process very similar to Arch Linux. **Ensure you update virus definitions regularly and run scans with appropriate permissions for effective protection**. 
+- Prerequisites
+	- Artix Linux system with OpenRC
+	- Root or sudo access
+	- `clamav` and `clamav-openrc` packages installed via `pacman` or AUR helper
+
+- Step-by-step instructions
+	- Install ClamAV and OpenRC init scripts:
+	  ```bash
+	  pacman -S clamav
+	  pacman -S clamav-openrc  # Available in AUR or Artix repositories
+	  ```
+	- Update virus definitions manually first:
+	  ```bash
+	  freshclam
+	  ```
+	- Configure ClamAV by editing `/etc/clamav/clamd.conf` and `/etc/clamav/freshclam.conf`:
+	  - Uncomment or set `User root` if scanning files outside user reach
+	  - Ensure `PidFile`, `Socket`, and `Log` paths are correct (e.g., `/run/clamav/clamd.pid`)
+	  - For TCP access, set `TCPSocket 3310` and `TCPAddr 127.0.0.1`
+	- Make sure directories exist and have proper permissions:
+	  ```bash
+	  mkdir -p /run/clamav
+	  chown clamav:clamav /run/clamav
+	  touch /var/log/clamav/clamd.log /var/log/clamav/freshclam.log
+	  chown clamav:clamav /var/log/clamav/*.log
+	  ```
+	- Enable and start services via OpenRC:
+	  ```bash
+	  rc-update add clamav-daemon default
+	  rc-update add clamav-freshclam default
+	  rc-service clamav-freshclam start
+	  rc-service clamav-daemon start
+	  ```
+	- Test installation with the EICAR test file:
+	  ```bash
+	  curl https://secure.eicar.org/eicar.com.txt | clamscan -
+	  ```
+	  Output should include: `Eicar-Test-Signature FOUND`
+	- Use `clamscan` for on-demand scans:
+	  ```bash
+	  clamscan -r /home/user/Documents
+	  ```
+	  Or use `clamdscan` if the daemon is running.
+
 
 # Bash files
 - multiple commands in a bash file, run it as `bash commands.sh`, file:
@@ -28,7 +101,7 @@ How-To:
 - Sorting Formats by using the `-S S` option:
 	- Download the smallest video available: `-S "+size,+br"`
 	- Download the best video available with the largest resolution but no better than 360p: `-S "res:360"`, or the best video with the smallest resolution if there is no video under 360p
-	- # Download the video with smallest resolution no worse than 360p, or the video with the largest resolution available if there is no such video, preferring better codec and then larger total bitrate for the same resolution: `-S "+res:360,codec,br"`, 
+	- Download the video with smallest resolution no worse than 360p, or the video with the largest resolution available if there is no such video, preferring better codec and then larger total bitrate for the same resolution: `-S "+res:360,codec,br"`, 
 	- Download the file that's no bigger than 50 MB: `"b[filesize<50M] / w"`, or the worst video (that also has audio) if there is no video under 50 MB
 	- Download the closest in size to 50 MB: `-S "filesize~50M"`
 - download current live: `--live-from-start`
@@ -221,6 +294,7 @@ It's equivalent to using the `-r` option, but `--mirror `is more explicit.
 - `--page-requisites`: This option makes wget download all the necessary files to display a complete webpage, including: Images,CSS files,JavaScript files and Other resources. the shorthand is `-p`.
 - `--convert-links`: This option converts links on the downloaded pages to be relative to the local files, rather than the original URL. This is useful for creating a local copy of a website that can be browsed offline. the shorthand: `-k` converts links to make them suitable for local viewing.
 - `--adjust-extension`: This option adds a file extension to the downloaded file if it doesn't already have one. For example, if the file is named "image", wget will rename it to "image.jpg" if it can determine the file type. `-A` specifies the file types to download.
+- `--wait=seconds` Wait the specified number of seconds between the retrievals.  Use of this option is recommended, as it lightens the server load by making the requests less frequent.  Instead of in seconds, the time can be specified in minutes using the "m" suffix, in hours using "h" suffix, or in days using "d" suffix.
 - `--compression=auto`: This option tells wget to automatically detect the compression type of the file and decompress it if necessary. This can be useful for downloading compressed files like ZIP or gzip archives.
 - `--no-check-certificate`: This option disables SSL certificate verification, allowing wget to connect to a server even if its certificate is invalid or untrusted.
 - ignore robot.txt: `-e robots=off`
@@ -240,6 +314,111 @@ download that was interrupted by a Ctrl+C signal. If you're resuming a download 
 ```
 $ pandoc filename.odt -o filename.md --wrap none
 ```
+# RSS
+- Youtube:
+	- Channel RSS
+		1 - get the channel_id from it's html page -> share channel -> copy channel's id
+		2 - then navigate to `https://www.youtube.com/feeds/videos.xml?channel_id={id}`
+	- Playlist RSS: get playlist id from its link, and then navigate to `https://www.youtube.com/feeds/videos.xml?playlist_id={playlist-id}`
+
+- For Substack, add /feed after the stack's url, like `https://tphuang.substack.com/` --> `https://tphuang.substack.com/feed`
+- Twitter/X.com from nitter: https://nitter.net/{username: like elonmusk}/rss
+- Soundcloud, get user_id and use: `https://feeds.soundcloud.com/users/soundcloud:users:${id}/sounds.rss`, you can find the user_id when clicking the `station` button. 
+
+# Backup with rsync, cp or cpx
+- rsync (main): 
+- - Notes:
+	- base command `$ rsync --verbose --archive -P --mkpath /path/source/ path/destination/new_source/`
+	- **never** use `--delete` without `--backup` & `--backup-dir` because of the danger of losing data without getting them back. and use `--dry-run` as test before doing it. and make sure you specify the trailing slash after `/$source/` and putting a slash after destination `dest/$new/` and never use the parent dir as a destination without specifying $new as it will delete everything other than the new data.
+- - Options:
+	- `-v`, `--verbose`: Provides detailed output, listing the files as they are being transferred.
+	- `--archive`, `-a`, archive mode, equivalent to `-rlptgoD`. This option tells Rsync to sync directories recursively, transfer special and block devices, preserve symbolic links, modification times, groups, ownership, and permissions.
+	- Use the `--backup` flag with rsync when you want to preserve old versions of files that are being updated or deleted during synchronization. This is particularly useful for creating safe backups where accidental changes or deletions are reversible. example: `$ rsync -avh --backup --backup-dir="/path/dest/not-synced" /path/source/ path/destination/new_source/`
+	- `-P`, equivalent to `--partial --progress`. When this option is used, Rsync shows a progress bar during the transfer and keeps the partially transferred files. It is useful when transferring large files over slow or unstable network connections.
+	- `--delete` option, used to keep two directories truly in sync, it’s necessary to delete files from the destination directory if they are removed from the source. By default, rsync does not delete anything from the destination directory.	
+	- `--dry-run` option (or its alias, -n). A dry run simulates the transfer and reports which files would be created, updated, or deleted.
+	- `--compress`, `-z`. This option forces Rsync to compress the data as it is sent to the destination machine. Use this option only if the connection to the remote machine is slow.
+	- `--quiet`, `-q`. Use this option if you want to suppress non-error messages.
+	- `--exclude` & `--include`, example: `$ rsync -av --exclude='*.tmp' --exclude='*.log' --exclude='dist/' source_directory/ destination_directory/`
+- - Errors:
+	- Common Issue: “An extra, unwanted directory was created on my destination.”, You tried to copy the contents of your source directory into backups, but you ended up with an extra folder, like backups/source/. Troubleshooting Steps:
+		- This is almost always caused by a missing trailing slash on the source path.
+		- The Problem: Your command was likely `rsync -a source backups`. Without a trailing slash, rsync is designed to copy the source directory itself.
+		- The Solution: Add a trailing slash to the source path to copy only its contents. The correct command is rsync -a source/ backups.
+		- Best Practice: Master the Trailing Slash (/): Understanding the trailing slash is fundamental. Always double-check your source path: use `source/` to copy contents and `source` to copy the directory itself.
+
+- cp (copy command)
+	- `cp --recursive --update=none --verbose dir new_path/`
+# Podman
+## How to download images locally
+ Using `skopeo` (Recommended) `skopeo` is a powerful tool that can copy container images from Docker Hub and save them to a local directory or archive. 
+1. Install `skopeo` (on Ubuntu/Debian):
+   ```bash
+   sudo apt-get install skopeo
+   ```
+2. Download and save an image (e.g., `ubuntu:latest`) to a directory:
+   ```bash
+   skopeo copy docker://ubuntu:latest dir:ubuntu_image
+   ```
+3. Optionally, package it into a tar archive for portability:
+   ```bash
+   tar -cvf ubuntu_image.tar -C ubuntu_image .
+   ```
+
+You can later load this with Podman:
+```bash
+podman load -i ubuntu_image.tar
+```
+
+## Using local images
+Yes, if you have manually downloaded a container image as a tarball (e.g., using `docker save` or `podman save`), you can load it into Podman and run it. **Podman supports loading images from archives in formats like `docker-archive` or `oci-archive`**, allowing you to use pre-downloaded images without pulling them from a registry. 
+
+- Prerequisites
+	- Podman installed on your system.
+	- A container image saved as a tar archive (e.g., `image.tar`).
+	- Sufficient permissions to load the image (rootless mode usually works fine). 
+- Step-by-step instructions
+	- Save the image archive to a known location (e.g., `~/images/my-image.tar`).
+	- Load the image into Podman using the `podman load` command:
+	  ```
+	  podman load -i ~/images/my-image.tar
+	  ```
+	  This restores the image into Podman’s local storage.
+	- Verify the image is available:
+	  ```
+	  podman images
+	  ```
+	  You should see the loaded image listed.
+	- Run a container from the image:
+	  ```
+	  podman run <image-name-or-id>
+	  ```
+	  Replace `<image-name-or-id>` with the actual name or ID shown in the `podman images` output. 
+
+	Alternatively, if the archive uses OCI format, you can directly run from it using:
+	```
+	podman run oci-archive:/path/to/image.tar
+	```
+	This skips the need to load the image first.
+## Extract podman images into .rar
+Podman does **not** download images as `.rar` files.  When you pull an image with Podman, it is stored in its internal storage (e.g., `~/.local/share/containers/storage/` for rootless users) in a layered format using **OverlayFS or other storage drivers**, not as a single archive file like `.tar` or `.rar`. However, you can:
+- **Export** a pulled image to a `.tar` file using:
+  ```bash
+  podman save -o myimage.tar <image-name>
+  ```
+  This creates a standard `.tar` archive (not `.rar`), which you can extract using tools like `tar` or `7-Zip`. 
+
+- **Extract the contents** of an image (i.e., its filesystem) by:
+  1. Creating a container:
+     ```bash
+     podman create <image-name>
+     ```
+  2. Copying files out:
+     ```bash
+     podman cp <container-id>:/path/in/image /host/path
+     ```
+
+
 
 # DOM
 - Miniflux
@@ -304,38 +483,7 @@ $ for(let i of list) {
 }
 
 ```
-# RSS
-- Youtube:
-	- Channel RSS
-		1 - get the channel_id from it's html page -> share channel -> copy channel's id
-		2 - then navigate to `https://www.youtube.com/feeds/videos.xml?channel_id={id}`
-	- Playlist RSS: get playlist id from its link, and then navigate to `https://www.youtube.com/feeds/videos.xml?playlist_id={playlist-id}`
-
-- For Substack, add /feed after the stack's url, like `https://tphuang.substack.com/` --> `https://tphuang.substack.com/feed`
-
-- Soundcloud, get user_id and use: `https://feeds.soundcloud.com/users/soundcloud:users:${id}/sounds.rss`, you can find the user_id when clicking the `station` button. 
-
-# Backup with rsync, cp or cpx
-- rsync (main): 
-- - Notes:
-	- base command `$ rsync --verbose --archive -P --mkpath /path/source/ path/destination/new_source/`
-	- **never** use `--delete` without `--backup` & `--backup-dir` because of the danger of losing data without getting them back. and use `--dry-run` as test before doing it. and make sure you specify the trailing slash after `/$source/` and putting a slash after destination `dest/$new/` and never use the parent dir as a destination without specifying $new as it will delete everything other than the new data.
-- - Options:
-	- `-v`, `--verbose`: Provides detailed output, listing the files as they are being transferred.
-	- `--archive`, `-a`, archive mode, equivalent to `-rlptgoD`. This option tells Rsync to sync directories recursively, transfer special and block devices, preserve symbolic links, modification times, groups, ownership, and permissions.
-	- Use the `--backup` flag with rsync when you want to preserve old versions of files that are being updated or deleted during synchronization. This is particularly useful for creating safe backups where accidental changes or deletions are reversible. example: `$ rsync -avh --backup --backup-dir="/path/dest/not-synced" /path/source/ path/destination/new_source/`
-	- `-P`, equivalent to `--partial --progress`. When this option is used, Rsync shows a progress bar during the transfer and keeps the partially transferred files. It is useful when transferring large files over slow or unstable network connections.
-	- `--delete` option, used to keep two directories truly in sync, it’s necessary to delete files from the destination directory if they are removed from the source. By default, rsync does not delete anything from the destination directory.	
-	- `--dry-run` option (or its alias, -n). A dry run simulates the transfer and reports which files would be created, updated, or deleted.
-	- `--compress`, `-z`. This option forces Rsync to compress the data as it is sent to the destination machine. Use this option only if the connection to the remote machine is slow.
-	- `--quiet`, `-q`. Use this option if you want to suppress non-error messages.
-	- `--exclude` & `--include`, example: `$ rsync -av --exclude='*.tmp' --exclude='*.log' --exclude='dist/' source_directory/ destination_directory/`
-- - Errors:
-	- Common Issue: “An extra, unwanted directory was created on my destination.”, You tried to copy the contents of your source directory into backups, but you ended up with an extra folder, like backups/source/. Troubleshooting Steps:
-		- This is almost always caused by a missing trailing slash on the source path.
-		- The Problem: Your command was likely `rsync -a source backups`. Without a trailing slash, rsync is designed to copy the source directory itself.
-		- The Solution: Add a trailing slash to the source path to copy only its contents. The correct command is rsync -a source/ backups.
-		- Best Practice: Master the Trailing Slash (/): Understanding the trailing slash is fundamental. Always double-check your source path: use `source/` to copy contents and `source` to copy the directory itself.
-
-- cp (copy command)
-	- `cp --recursive --update=none --verbose dir new_path/`
+# Web Browsers
+- Highlight text in a webpage using `#:~:text=`, see it's guide: https://web.dev/articles/text-fragments, examples:
+	- https://www.tomshardware.com/tech-industry/researchers-develop-ground-penetrating-wireless-communications-tech-with-100m-range-magnetic-induction-based-method-could-help-reach-those-trapped-or-lost-underground#:~:text=The%20test%20equipment,radio%20signals%20effectively
+	- https://wiki.manjaro.org/index.php/Configure_Graphics_Cards#:~:text=SET%20LAUNCH

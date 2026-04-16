@@ -1,19 +1,104 @@
 ## Updates & Upgrades
 - Update mirror lists:
-```
-$ sudo pacman-mirrors -c all
-```
-or:
-```cmd
-$ sudo pacman-mirrors --fasttrack 20
-```
-- if you had `error: can't sync database` use:
-```cmd
-$ sudo pacman-mirrors -f5 && sudo pacman -Syu
-```
+	- first backup old mirror list: `$ sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/old-mirrorlist`
+	- using reflector: 
+		- dry run: ` $ reflector --verbose --ipv4 --protocol https --score 10 --sort rate`
+		- actually update the mirrors, needs `sudo`: `$ sudo reflector --verbose --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist`
+		-  options:
+			- verbose: Give a more detailed output, where possible.
+			- ipv4: Select mirrors that support the IPv4 protocol.
+			- protocol: Select mirrors that support the specified protocol, such as HTTP, HTTPS, or FTP.
+			- score: Select a number of mirrors that have the best scores. Each mirror gets a score, with lower scores being better than higher scores. This is calculated from connection delay times, average connection duration, and the percentage of successfully completed test connections. Note that the “10” in the command line refers to how many best-scored mirrors we want returned. It doesn’t refer to the score itself.
+sort: Sorts the results. We have opted to sort by download rate. pacman tries the mirrors in the mirror list from top to bottom, until it finds one that is working, so it makes sense to have the fastest mirror first in the list. 
+			-  country: Select the regions we wish to include mirrors from. You can use country codes or country names.
+			- latest: We want to use the 20 most recently updated mirrors.
+			- download-timeout: Sets the duration in seconds before Reflector considers a repository offline.
+			- save: The file the results should be written to. The default location on Arch is "/etc/pacman.d/mirrorlist." 
+
+	- using pacman-mirrors:
+		- update all: `$ sudo pacman-mirrors -c all`
+		- only fastest 20: `$ sudo pacman-mirrors --fasttrack 20`
+		- if you had `error: can't sync database` use: `$ sudo pacman-mirrors -f5 && sudo pacman -Syu`
+
 - Download only Packages only first: Use `pacman -Syuw` to download all packages first. This command can be safely interrupted and restarted. It will reuse any partially downloaded files if the server supports HTTP range requests.
 
 - Then install: Once all downloads are complete, run `pacman -Su` to install the packages
+## WIFI in aritx
+Connecting to Wi-Fi on Artix Linux with the **OpenRC init system** requires using command-line tools since network management isn't automated by default.  The most reliable methods involve either **ConnMan** (common in live environments) or **wpa_supplicant + dhcpcd** for manual setup.  Ensure your wireless interface is unblocked and recognized before proceeding. 
+- Tools
+	- `ip` or `ifconfig` – to list and manage network interfaces
+	- `rfkill` – to unblock wireless if soft/hard blocked
+	- `connmanctl` – for ConnMan-based connection (simplest if available)
+	- `wpa_supplicant` + `wpa_cli` – for WPA/WPA2 authentication
+	- `dhcpcd` – to obtain an IP address via DHCP 
+
+- Step-by-step instructions
+	1. Switch to root: `su`
+	2. Check available network interfaces:  `ip a`
+	   Look for a wireless interface (commonly `wlan0`, `wlp2s0`, etc.). 
+	3. Unblock Wi-Fi in case of RF-kill: `rfkill unblock wifi`
+	4. **Option 1: Using ConnMan (if available)**  
+	   - Install and enable ConnMan (if not already running):  
+		 ```bash
+		 pacman -S connman-openrc connman-gtk
+		 rc-update add connmand
+		 ```
+	   - Start ConnMan CLI:  `connmanctl`
+	   - Inside the interactive prompt:
+		 ```
+		 enable wifi
+		 scan wifi
+		 services
+		 agent on
+		 connect <wifi_service>
+		 ```
+		 Replace `<wifi_service>` with the appropriate identifier (e.g., `wifi_1234567890`).
+	   - Exit with `quit`.
+
+	5. **Option 2: Using wpa_supplicant (manual method)**  
+	   - Create basic config:  
+		 ```bash
+		 mkdir -p /etc/wpa_supplicant
+		 echo "ctrl_interface=/run/wpa_supplicant\nupdate_config=1" > /etc/wpa_supplicant/wpa_supplicant.conf
+		 ```
+	   - Start `wpa_supplicant` (replace `wlan0` with your interface):  
+		 ```bash
+		 wpa_supplicant -B -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf
+		 ```
+	   - Use `wpa_cli` to configure the network:  
+		 ```bash
+		 wpa_cli
+		 ```
+		 Then run:
+		 ```
+		 scan
+		 scan_results
+		 add_network
+		 set_network 0 ssid "YourSSID"
+		 set_network 0 psk "YourPassword"
+		 enable_network 0
+		 save_config
+		 quit
+		 ```
+	   - Obtain IP address:  
+		 ```bash
+		 dhcpcd wlan0
+		 ```
+	6. Verify connection: `ping -c 4 google.com`
+
+GUI for WIFI The most common and user-friendly option is to install **NetworkManager** with **network-manager-applet** (nm-applet), which provides a system tray GUI for managing wireless connections. 
+	1. **Install NetworkManager and GUI components**:`sudo pacman -S networkmanager networkmanager-openrc network-manager-applet`
+	2. **Enable the NetworkManager service**:`sudo rc-update add NetworkManager default`
+	3. **Start the service**:`sudo rc-service NetworkManager start`
+	4. **Launch the applet** (usually starts automatically with your desktop environment):`nm-applet &`
+	   Add this command to your desktop environment’s autostart to run it at login. 
+		> 💡 **Note**: If you previously used `connman`, disable it to avoid conflicts:
+		> ```bash
+		> sudo rc-service connmand stop
+		> sudo rc-update del connmand
+		> ```
+After setup, you’ll see a network icon in your system tray to scan and connect to Wi-Fi networks graphically.
+
 ## Get info a package
 info like dependencies, required by,...etc
 ```cmd
@@ -136,10 +221,47 @@ $ sudo ln -s ~/.deno/bin /usr/local/bin
 ```cmd
 $ sudo pacman -Fy
 ```
+## OpenRC Init system
+You're using OpenRC as your init system, which is a **dependency-based init system** commonly found in distributions like Gentoo, Alpine Linux, and Artix.  Unlike systemd, OpenRC does **not** use the `systemctl` command—this is why you're seeing "command not found." Instead, OpenRC uses its own set of commands for managing services and runlevels.  Below are the essential commands to help you manage your system effectively. 
+
+- Step-by-step instructions
+	- To **start a service**:  
+	  `sudo rc-service <service-name> start`  
+	  Example: `sudo rc-service apache2 start` 
+
+	- To **stop a service**:  
+	  `sudo rc-service <service-name> stop`
+
+	- To **restart a service**:  
+	  `sudo rc-service <service-name> restart`
+
+	- To **check the status of a service**:  
+	  `sudo rc-service <service-name> status`
+
+	- To **enable a service at boot** (add to default runlevel):  
+	  `sudo rc-update add <service-name> default` 
+
+	- To **disable a service at boot**:  
+	  `sudo rc-update del <service-name> default` 
+
+	- To **list all available services and their status**:  
+	  `sudo rc-status --all`
+
+	- To **start all services in the default runlevel**:  
+	  `sudo rc`
+
+	- To **reboot the system** (use OpenRC's shutdown wrapper if using `openrc-init`):  
+	  `sudo openrc-shutdown -r now`
+
+	- To **halt the system**:  
+	  `sudo openrc-shutdown -h now`
+		> ⚠️ **Note**: If you're in a chroot or container environment, you may need to create the softlevel file to avoid OpenRC warnings:  
+		> `touch /run/openrc/softlevel`
+
 ## Make numpad work as a mouse in Manjaro
 1 - go to this path `cd /etc/X11/xorg.conf.d/`
 2 - list the files in the directory with `ls` command, it will be something like "00-keyboard.conf" and its content will be something like:
-"""
+"""txt
 # Read and parsed by systemd-localed. It's probably wise not to edit this file
 # manually too freely.
 Section "InputClass"
