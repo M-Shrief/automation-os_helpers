@@ -77,39 +77,6 @@ func main() {
 	}
 
 	write_rsync_commands(file, mount_point, backup_sender)
-
-	// backup_list := read_txt_file()
-	// for _, item := range backup_list {
-	// 	item_is_dir, err := is_dir(item)
-	// 	if err != nil {
-	// 		continue
-	// 	}
-
-	// 	line_elms := []string{"rsync"}
-	// 	var src, dest string
-	// 	if item_is_dir {
-	// 		item = item + "/"
-	// 		line_elms = append(line_elms, dir_options...)
-	// 	} else {
-	// 		line_elms = append(line_elms, file_options...)
-	// 	}
-	// 	src = fmt.Sprintf("\"%s/%s/%s\"", mount_point, backup_sender, item)
-	// 	dest = fmt.Sprintf("\"%s/%s/%s\"", mount_point, backup_receiver, item)
-	// 	line_elms = append(line_elms, src, dest, "\n")
-
-	// 	line_to_write := strings.Join(line_elms, " ")
-	// 	// fmt.Println(item)
-	// 	_, err = file.WriteString(line_to_write)
-	// 	if err != nil {
-	// 		log.Fatal(err)
-	// 	}
-	// }
-
-	// // Write the single line of text
-	// _, err = file.WriteString("#!/bin/bash\necho 'Hello World'\n")
-	// if err != nil {
-	// 	log.Fatal(err)
-	// }
 }
 
 func write_rsync_commands(file *os.File, mount_point, backup_sender string) {
