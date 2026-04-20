@@ -350,26 +350,6 @@ $ pandoc filename.odt -o filename.md --wrap none
 - cp (copy command)
 	- `cp --recursive --update=none --verbose dir new_path/`
 # Podman
-## How to download images locally
- Using `skopeo` (Recommended) `skopeo` is a powerful tool that can copy container images from Docker Hub and save them to a local directory or archive. 
-1. Install `skopeo` (on Ubuntu/Debian):
-   ```bash
-   sudo apt-get install skopeo
-   ```
-2. Download and save an image (e.g., `ubuntu:latest`) to a directory:
-   ```bash
-   skopeo copy docker://ubuntu:latest dir:ubuntu_image
-   ```
-3. Optionally, package it into a tar archive for portability:
-   ```bash
-   tar -cvf ubuntu_image.tar -C ubuntu_image .
-   ```
-
-You can later load this with Podman:
-```bash
-podman load -i ubuntu_image.tar
-```
-
 ## Using local images
 Yes, if you have manually downloaded a container image as a tarball (e.g., using `docker save` or `podman save`), you can load it into Podman and run it. **Podman supports loading images from archives in formats like `docker-archive` or `oci-archive`**, allowing you to use pre-downloaded images without pulling them from a registry. 
 
@@ -417,9 +397,25 @@ Podman does **not** download images as `.rar` files.  When you pull an image wit
      ```bash
      podman cp <container-id>:/path/in/image /host/path
      ```
+## How to download images locally
+ Using `skopeo` (Recommended) `skopeo` is a powerful tool that can copy container images from Docker Hub and save them to a local directory or archive. 
+1. Install `skopeo` (on Ubuntu/Debian):
+   ```bash
+   sudo apt-get install skopeo
+   ```
+2. Download and save an image (e.g., `ubuntu:latest`) to a directory:
+   ```bash
+   skopeo copy docker://ubuntu:latest dir:ubuntu_image
+   ```
+3. Optionally, package it into a tar archive for portability:
+   ```bash
+   tar -cvf ubuntu_image.tar -C ubuntu_image .
+   ```
 
-
-
+You can later load this with Podman:
+```bash
+podman load -i ubuntu_image.tar
+```
 # DOM
 - Miniflux
 	- get urls for feed's entries:
