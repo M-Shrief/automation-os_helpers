@@ -68,7 +68,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	write_rsync_commands(file, mount_point, backup_sender, "backup.txt")
+	write_rsync_commands(file, mount_point, backup_sender, backup_receiver, "backup.txt")
 
 	//////////////////////////////////////////////////////////////////////
 	// Another group of commands from different mount_point, backup_sender, .txt file or all.
@@ -78,10 +78,10 @@ func main() {
 	// 	log.Fatal(err)
 	// }
 
-	// write_rsync_commands(file, mount_point2, backup_sender2, "backup2.txt")
+	// write_rsync_commands(file, mount_point2, backup_sender2, backup_receiver, "backup2.txt")
 }
 
-func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_txt string) {
+func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_receiver, backup_txt string) {
 	backup_list := read_txt_file(mount_point, backup_sender, backup_txt)
 	for _, item := range backup_list {
 		item_is_dir, err := is_dir(mount_point, backup_sender, item)
