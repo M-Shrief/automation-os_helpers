@@ -70,13 +70,15 @@ func main() {
 
 	write_rsync_commands(file, mount_point, backup_sender, "backup.txt")
 
-	// Seperation
-	_, err = fmt.Fprintf(file, "\n\n")
-	if err != nil {
-		log.Fatal(err)
-	}
+	//////////////////////////////////////////////////////////////////////
+	// Another group of commands from different mount_point, backup_sender, .txt file or all.
+	// // Seperation
+	// _, err = fmt.Fprintf(file, "\n\n")
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
 
-	write_rsync_commands(file, mount_point, backup_sender, "backup2.txt")
+	// write_rsync_commands(file, mount_point2, backup_sender2, "backup2.txt")
 }
 
 func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_txt string) {
