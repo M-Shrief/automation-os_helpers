@@ -14,6 +14,17 @@ import (
 	"strings"
 )
 
+// General
+var (
+	mount_point     = "/run/media/m-shrief"
+	backup_sender   = "Storage125"
+	backup_receiver = "ExtStorage85"
+	// ToDo: Place backup.sh & backup.txt in the in the receiver
+	// backup_txt_path = fmt.Sprintf("\"%s/%s/backup.txt\"", mount_point, backup_receiver)
+	// backup_sh_path  = fmt.Sprintf("\"%s/%s/backup.sh\"", mount_point, backup_receiver)
+	not_synced_path = fmt.Sprintf("\"%s/%s/not-synced/\"", mount_point, backup_receiver)
+)
+
 // Rsync
 var (
 	base_options = []string{
@@ -33,17 +44,6 @@ var (
 	file_options          = base_options
 	dir_options           = append(base_options, mirror_options...)
 	synthetic_full_option = base_options // IMPORTANT: used without --delete option
-)
-
-// General
-var (
-	mount_point     = "/run/media/m-shrief"
-	backup_sender   = "Storage125"
-	backup_receiver = "ExtStorage85"
-	// ToDo: Place backup.sh & backup.txt in the in the receiver
-	// backup_txt_path = fmt.Sprintf("\"%s/%s/backup.txt\"", mount_point, backup_receiver)
-	// backup_sh_path  = fmt.Sprintf("\"%s/%s/backup.sh\"", mount_point, backup_receiver)
-	not_synced_path = fmt.Sprintf("\"%s/%s/not-synced/\"", mount_point, backup_receiver)
 )
 
 func main() {
