@@ -40,7 +40,7 @@ var (
 	mount_point     = "/run/media/m-shrief"
 	backup_sender   = "Storage125"
 	backup_receiver = "ExtStorage85"
-	// Place backup.sh & backup.txt in the in the directio
+	// ToDo: Place backup.sh & backup.txt in the in the receiver
 	// backup_txt_path = fmt.Sprintf("\"%s/%s/backup.txt\"", mount_point, backup_receiver)
 	// backup_sh_path  = fmt.Sprintf("\"%s/%s/backup.sh\"", mount_point, backup_receiver)
 	not_synced_path = fmt.Sprintf("\"%s/%s/not-synced/\"", mount_point, backup_receiver)
@@ -68,7 +68,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	write_rsync_commands(file, mount_point, backup_sender)
+	write_rsync_commands(file, mount_point, backup_sender, "backup.txt")
 
 	// Seperation
 	_, err = fmt.Fprintf(file, "\n\n")
@@ -76,13 +76,13 @@ func main() {
 		log.Fatal(err)
 	}
 
-	write_rsync_commands(file, mount_point, backup_sender)
+	write_rsync_commands(file, mount_point, backup_sender, "backup2.txt")
 }
 
-func write_rsync_commands(file *os.File, mount_point, backup_sender string) {
-	backup_list := read_txt_file(mount_point, backup_sender)
+func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_txt string) {
+	backup_list := read_txt_file(mount_point, backup_sender, backup_txt)
 	for _, item := range backup_list {
-		item_is_dir, err := is_dir(item)
+		item_is_dir, err := is_dir(mount_point, backup_sender, item)
 		if err != nil {
 			continue
 		}
@@ -108,8 +108,8 @@ func write_rsync_commands(file *os.File, mount_point, backup_sender string) {
 	}
 }
 
-func read_txt_file(mount_point, backup_sender string) []string {
-	file_path := fmt.Sprintf("%s/%s/backup.txt", mount_point, backup_sender)
+func read_txt_file(mount_point, backup_sender, backup_txt string) []string {
+	file_path := fmt.Sprintf("%s/%s/%s", mount_point, backup_sender, backup_txt)
 	file, err := os.Open(file_path)
 	if err != nil {
 		log.Fatal(err)
@@ -119,7 +119,11 @@ func read_txt_file(mount_point, backup_sender string) []string {
 	var lines []string
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
-		lines = append(lines, scanner.Text())
+		line := strings.TrimSpace(scanner.Text()) // Remove leading/trailing whitespace
+		if line == "" {                           // Skip empty lines
+			continue
+		}
+		lines = append(lines, line)
 	}
 	if err := scanner.Err(); err != nil {
 		log.Fatal(err)
@@ -130,7 +134,7 @@ func read_txt_file(mount_point, backup_sender string) []string {
 	return lines
 }
 
-func is_dir(relative_path string) (result bool, err error) {
+func is_dir(mount_point, backup_sender, relative_path string) (result bool, err error) {
 	path := fmt.Sprintf("%s/%s/%s", mount_point, backup_sender, relative_path)
 	info, err := os.Stat(path)
 	if err != nil {
