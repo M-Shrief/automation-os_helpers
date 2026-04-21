@@ -2,7 +2,16 @@
 // Notes:
 // - When preforming backup we use --delete option, but when preforming Synthetic Full Backup we don't use it. As some backups contain content that complete other collection in another backup.
 // - We need to escape paths in .sh files, so we surround it with \" --> \"$path\", but in go modules - like os.Stat(path) we don't need to escape them.
-//
+// Methods to use the script:
+// 1. put them backup .txt & .sh file in backup_sender's path, add content the content you want to .txt,
+// 		use ctrl+c while selecting folder/files, the past them in .txt file, remove mount_point & backup_sender values from the paths,
+// 		like /run/media/m-shrief/Storage125/Content/Engineering --> Content/Engineering
+// 	 	then make sure you outlined General Vars correctly, and use your terminal to run the module: `$ go run main.go`
+// 		then open the new backup.sh file, and make sure the output is correct for your goal, then run: `$ bash backup.sh`
+// 2. put backup.txt & backup.sh in the backup_receiver, so it'll always be in the storage and update the module to get .txt from backup_receiver not the sender,
+// 		then make to create the new .sh file in the receiver, so the source of truth will always be in the receiver itself.
+// 3. make multiple .txt files in the module directory, each on of them is named after the receiver, use them to make .sh files with same name,
+// 		so now you can have them all in the same place, and you can back these .txt & .sh files always and manage them easily.
 
 package main
 
