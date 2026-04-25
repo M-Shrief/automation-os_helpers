@@ -1,5 +1,7 @@
 // automation for creating bash scripts containing rsync commands to preform the backup process.
 // Notes:
+// - We don;t run the commands ourselves in the same module, but we seperate bash generation from running it.
+// 		As we use destructive options like --delete so we give ourselves the chance to second check the bash script before we run it. Also it helps us to iterate on the module faster and cleaner.
 // - When preforming backup we use --delete option, but when preforming Synthetic Full Backup we don't use it. As some backups contain content that complete other collection in another backup.
 // - We need to escape paths in .sh files, so we surround it with \" --> \"$path\", but in go modules - like os.Stat(path) we don't need to escape them.
 // Methods to use the script:
