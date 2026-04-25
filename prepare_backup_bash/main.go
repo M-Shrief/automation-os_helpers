@@ -22,7 +22,9 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // General
@@ -58,8 +60,9 @@ var (
 )
 
 func main() {
+
 	// Create or truncate the file
-	sh_path := fmt.Sprintf("%s/%s/backup.sh", mount_point, backup_sender)
+	sh_path := fmt.Sprintf("%s.sh", backup_receiver)
 	file, err := os.Create(sh_path)
 	if err != nil {
 		log.Fatal(err)
@@ -79,7 +82,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	write_rsync_commands(file, mount_point, backup_sender, backup_receiver, "backup.txt")
+	write_rsync_commands(file, mount_point, backup_sender, backup_receiver, fmt.Sprintf("%s.txt", backup_receiver))
 
 	//////////////////////////////////////////////////////////////////////
 	// Another group of commands from different mount_point, backup_sender, .txt file or all.
@@ -93,21 +96,31 @@ func main() {
 }
 
 func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_receiver, backup_txt string) {
-	backup_list := read_txt_file(mount_point, backup_sender, backup_txt)
+	backup_list := read_txt_file(backup_txt)
+	var list_size int64
 	for _, item := range backup_list {
-		item_is_dir, err := is_dir(mount_point, backup_sender, item)
+		item_full_path := fmt.Sprintf("%s/%s/%s", mount_point, backup_sender, item)
+		item_info, err := os.Stat(item_full_path)
 		if err != nil {
+			fmt.Printf("Error: %s\n", err)
 			continue
 		}
 
 		line_elms := []string{"rsync"}
 		var src, dest string
-		if item_is_dir {
+
+		if item_info.IsDir() {
 			item = item + "/"
 			line_elms = append(line_elms, dir_options...)
+			dir_size, err := getDirSize(item_full_path)
+			if err == nil {
+				list_size += dir_size
+			}
 		} else {
 			line_elms = append(line_elms, file_options...)
+			list_size += item_info.Size()
 		}
+
 		src = fmt.Sprintf("\"%s/%s/%s\"", mount_point, backup_sender, item)
 		dest = fmt.Sprintf("\"%s/%s/%s\"", mount_point, backup_receiver, item)
 		line_elms = append(line_elms, src, dest, "\n")
@@ -119,11 +132,12 @@ func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_rece
 			log.Fatal(err)
 		}
 	}
+
+	fmt.Printf("Backup's size: %v GB\n", bytesToGB(list_size))
 }
 
-func read_txt_file(mount_point, backup_sender, backup_txt string) []string {
-	file_path := fmt.Sprintf("%s/%s/%s", mount_point, backup_sender, backup_txt)
-	file, err := os.Open(file_path)
+func read_txt_file(backup_txt string) []string {
+	file, err := os.Open(backup_txt)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -163,4 +177,29 @@ func is_dir(mount_point, backup_sender, relative_path string) (result bool, err 
 
 func synthetic_full_backup() {
 	// Merging all distrubuted backups into the main one, see: https://www.nakivo.com/blog/what-is-synthetic-backup/
+}
+
+// converts bytes to gigabytes (rounded)
+func bytesToGB(bytes int64) float64 {
+	return float64(bytes) / (1024 * 1024 * 1024)
+}
+
+func getDirSize(path string) (int64, error) {
+	var size int64
+	var mu sync.Mutex
+
+	err := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
+		if err != nil {
+			// Skip files/dirs we can't access
+			return nil
+		}
+		if !info.IsDir() {
+			mu.Lock()
+			size += info.Size()
+			mu.Unlock()
+		}
+		return nil
+	})
+
+	return size, err
 }
