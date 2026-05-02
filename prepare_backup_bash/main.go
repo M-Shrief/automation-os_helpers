@@ -1,19 +1,7 @@
 // automation for creating bash scripts containing rsync commands to preform the backup process.
-// Notes:
-// - We don;t run the commands ourselves in the same module, but we seperate bash generation from running it.
-// 		As we use destructive options like --delete so we give ourselves the chance to second check the bash script before we run it. Also it helps us to iterate on the module faster and cleaner.
-// - When preforming backup we use --delete option, but when preforming Synthetic Full Backup we don't use it. As some backups contain content that complete other collection in another backup.
-// - We need to escape paths in .sh files, so we surround it with \" --> \"$path\", but in go modules - like os.Stat(path) we don't need to escape them.
-// Methods to use the script:
-// 1. put them backup .txt & .sh file in backup_sender's path, add content the content you want to .txt,
-// 		use ctrl+c while selecting folder/files, the past them in .txt file, remove mount_point & backup_sender values from the paths,
-// 		like /run/media/m-shrief/Storage125/Content/Engineering --> Content/Engineering
-// 	 	then make sure you outlined General Vars correctly, and use your terminal to run the module: `$ go run main.go`
-// 		then open the new backup.sh file, and make sure the output is correct for your goal, then run: `$ bash backup.sh`
-// 2. put backup.txt & backup.sh in the backup_receiver, so it'll always be in the storage and update the module to get .txt from backup_receiver not the sender,
-// 		then make to create the new .sh file in the receiver, so the source of truth will always be in the receiver itself.
-// 3. make multiple .txt files in the module directory, each on of them is named after the receiver, use them to make .sh files with same name,
-// 		so now you can have them all in the same place, and you can back these .txt & .sh files always and manage them easily.
+// This an implementation for the 3rd example: having make multiple .txt files in the module directory,
+// each on of them is named after the receiver, use them to make .sh files with same name,
+// so now you can have them all in the same place, and you can back these .txt & .sh files and manage them easily.
 
 package main
 
@@ -29,13 +17,13 @@ import (
 
 // General
 var (
-	mount_point     = "/run/media/m-shrief"
-	backup_sender   = "Storage125"
-	backup_receiver = "ExtStorage85"
-	// ToDo: Place backup.sh & backup.txt in the in the receiver
-	// backup_txt_path = fmt.Sprintf("\"%s/%s/backup.txt\"", mount_point, backup_receiver)
-	// backup_sh_path  = fmt.Sprintf("\"%s/%s/backup.sh\"", mount_point, backup_receiver)
-	not_synced_path = fmt.Sprintf("\"%s/%s/not-synced/\"", mount_point, backup_receiver)
+	mount_point1          = "" // root
+	backup_sender1        = "home/m-shrief"
+	mount_point2          = "/run/media/m-shrief"
+	backup_sender2        = "Storage125"
+	backup_receiver_mount = "/run/media/m-shrief"
+	backup_receiver       = "ExtStorage50"
+	not_synced_path       = fmt.Sprintf("\"%s/%s/not-synced/\"", mount_point2, backup_receiver)
 )
 
 // Rsync
@@ -69,6 +57,7 @@ func main() {
 	}
 	defer file.Close()
 
+	var total_size int64
 	// Open the file in append mode, without overwriting old data
 	// file, err := os.OpenFile(sh_path os.O_APPEND|os.O_WRONLY, 0644)
 	// if err != nil {
@@ -82,20 +71,24 @@ func main() {
 		log.Fatal(err)
 	}
 
-	write_rsync_commands(file, mount_point, backup_sender, backup_receiver, fmt.Sprintf("%s.txt", backup_receiver))
+	total_size = write_rsync_commands(file, mount_point1, backup_sender1, backup_receiver, fmt.Sprintf("%s-1.txt", backup_receiver))
 
 	//////////////////////////////////////////////////////////////////////
 	// Another group of commands from different mount_point, backup_sender, .txt file or all.
-	// // Seperation
-	// _, err = fmt.Fprintf(file, "\n\n")
-	// if err != nil {
-	// 	log.Fatal(err)
-	// }
 
-	// write_rsync_commands(file, mount_point2, backup_sender2, backup_receiver, "backup2.txt")
+	// Seperation
+	_, err = fmt.Fprintf(file, "\n\n")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	total_size += write_rsync_commands(file, mount_point2, backup_sender2, backup_receiver, fmt.Sprintf("%s-2.txt", backup_receiver))
+
+	fmt.Printf("Total size: %v GB\n", bytesToGB(total_size))
+
 }
 
-func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_receiver, backup_txt string) {
+func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_receiver, backup_txt string) int64 {
 	backup_list := read_txt_file(backup_txt)
 	var list_size int64
 	for _, item := range backup_list {
@@ -122,7 +115,7 @@ func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_rece
 		}
 
 		src = fmt.Sprintf("\"%s/%s/%s\"", mount_point, backup_sender, item)
-		dest = fmt.Sprintf("\"%s/%s/%s\"", mount_point, backup_receiver, item)
+		dest = fmt.Sprintf("\"%s/%s/%s\"", backup_receiver_mount, backup_receiver, item)
 		line_elms = append(line_elms, src, dest, "\n")
 
 		line_to_write := strings.Join(line_elms, " ")
@@ -133,7 +126,9 @@ func write_rsync_commands(file *os.File, mount_point, backup_sender, backup_rece
 		}
 	}
 
-	fmt.Printf("Backup's size: %v GB\n", bytesToGB(list_size))
+	fmt.Printf("%v's size: %v GB\n", backup_txt, bytesToGB(list_size))
+
+	return list_size
 }
 
 func read_txt_file(backup_txt string) []string {
