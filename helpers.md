@@ -165,6 +165,7 @@ examples:
 - Convert mkv to mp4: `ffmpeg -i input.mkv -codec copy output.mp4`
 - Extract audio: `ffmpeg -i video.mp4 -map 0:a -acodec copy audio.m4a`
 - Extract video without the auido: `ffmpeg -i input.mp4 -an -c:v copy output.mp4`
+- Combine a video and an audio: `ffmpeg -i video.mp4 -i audio.m4a -c copy output.mp4`
 - Combine audios/videos
 	`ffmpeg -f concat -i 00.txt -c copy output.m4a`
 	put file name in 00.txt, like this:
@@ -286,7 +287,10 @@ Examples:
 	```
 	Note: you can remove `--mirror` and use `--span-hosts --no-parent --level={n}` set n is depth level
 - From Leo (Brave's AI):
-	- Mirror a wesbite: `wget --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" <website-url>`
+	- Mirror a wesbite:
+		- `wget --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" <website-url>`
+ 		- for a substack: `wget --mirror --convert-links --page-requisites --span-hosts --no-parent --adjust-extension --random-wait --wait=2 --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" --span-hosts --domains=substack.com,www.substack.com,substackcdn.com --reject-regex ".js|.jcs" -e robots=off https://yourpublication.substack.com ` 
+
 	- to resume we add `-c` and `-N`: `wget -N -c --mirror --page-requisites --convert-links --adjust-extension --compression=auto --reject-regex "/search|/rss" --no-check-certificate --user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36" -e robots=off <website-url>`	
 Explanatory notes for options:
 - `--mirror` This option tells wget to recursively download a website, including all files and subdirectories, as if it were a mirror.
@@ -295,6 +299,7 @@ It's equivalent to using the `-r` option, but `--mirror `is more explicit.
 - `--convert-links`: This option converts links on the downloaded pages to be relative to the local files, rather than the original URL. This is useful for creating a local copy of a website that can be browsed offline. the shorthand: `-k` converts links to make them suitable for local viewing.
 - `--adjust-extension`: This option adds a file extension to the downloaded file if it doesn't already have one. For example, if the file is named "image", wget will rename it to "image.jpg" if it can determine the file type. `-A` specifies the file types to download.
 - `--wait=seconds` Wait the specified number of seconds between the retrievals.  Use of this option is recommended, as it lightens the server load by making the requests less frequent.  Instead of in seconds, the time can be specified in minutes using the "m" suffix, in hours using "h" suffix, or in days using "d" suffix.
+- Use `--span-hosts` to get other asset which is used in the website - like images from a cdn - but use `--domains=domain1,domain2` to limit websites you'll get assets from.
 - `--compression=auto`: This option tells wget to automatically detect the compression type of the file and decompress it if necessary. This can be useful for downloading compressed files like ZIP or gzip archives.
 - `--no-check-certificate`: This option disables SSL certificate verification, allowing wget to connect to a server even if its certificate is invalid or untrusted.
 - ignore robot.txt: `-e robots=off`

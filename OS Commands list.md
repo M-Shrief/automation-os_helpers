@@ -3,7 +3,7 @@
 	- first backup old mirror list: `$ sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/old-mirrorlist`
 	- using reflector: 
 		- dry run: ` $ reflector --verbose --ipv4 --protocol https --score 10 --sort rate`
-		- actually update the mirrors, needs `sudo`: `$ sudo reflector --verbose --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist`
+		- actually update the mirrors, needs `sudo`: `$ sudo reflector --verbose --protocol https --sort rate --download-timeout 6 --save /etc/pacman.d/mirrorlist` or limit the number: `$ sudo reflector --verbose --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist`
 		-  options:
 			- verbose: Give a more detailed output, where possible.
 			- ipv4: Select mirrors that support the IPv4 protocol.
