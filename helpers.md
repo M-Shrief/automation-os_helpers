@@ -1,31 +1,6 @@
 Guides:
 - take arguments inside `` not with it.
-# uBlock Origin
-- Add this to myfilters to ban YouTube's shorts & Facebook's reels:
-	```txt
-	youtube.com##a[href*="/shorts/"]
-	youtube.com##[is-shorts]
-	youtube.com##yt-chip-cloud-chip-renderer:has(a[href*="/shorts/"])
-	youtube.com##ytd-reel-shelf-renderer
-	youtube.com##ytd-thumbnail-overlay-time-status-renderer[overlay-style="SHORTS"]
-	youtube.com###guide [title="Shorts"]
-	youtube.com##.ytd-mini-guide-entry-renderer[title="Shorts"]
-	youtube.com##.ytd-mini-guide-entry-renderer[aria-label="Shorts"]
 
-	youtube.com##.pivot-shorts
-	youtube.com##ytm-reel-shelf-renderer
-	youtube.com##ytm-search ytm-video-with-context-renderer [data-style="SHORTS"]
-
-	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-grid-video-renderer [overlay-style="SHORTS"]
-	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-video-renderer [overlay-style="SHORTS"]
-	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-rich-item-renderer [overlay-style="SHORTS"]
-
-	youtube.com##yt-tab-shape[tab-title="Shorts"]
-	youtube.com##ytd-browse[page-subtype="history"] ytd-reel-shelf-renderer
-
-	facebook.com##:is([aria-posinset],[aria-describedby]:not([aria-posinset])) [href="/reel/?s=ifu_see_more"]:upward([aria-posinset],[aria-describedby]:not([aria-posinset]))   
-	facebook.com##div[role="tablist"]:has-text(Stories):has-text(Reels):has-text(Rooms):upward(4)
-	```
 # Security
 ## ClamAV
 ClamAV is a powerful open-source antivirus tool useful for scanning malware on Linux systems like Artix, which inherits much of its package management and system configuration from Arch Linux. Since Artix uses `pacman` as its package manager and supports systemd (or alternative init systems), installing and using ClamAV follows a process very similar to Arch Linux. **Ensure you update virus definitions regularly and run scans with appropriate permissions for effective protection**. 
@@ -485,6 +460,33 @@ $ for(let i of list) {
 
 ```
 # Web Browsers
+
+- **Blocking** use the .txt file existing this folder, or copy them directly from here. and add them to `myfilters` to ban YouTube's shorts & Facebook's reels:
+	```txt
+	youtube.com##a[href*="/shorts/"]
+	youtube.com##[is-shorts]
+	youtube.com##yt-chip-cloud-chip-renderer:has(a[href*="/shorts/"])
+	youtube.com##ytd-reel-shelf-renderer
+	youtube.com##ytd-thumbnail-overlay-time-status-renderer[overlay-style="SHORTS"]
+	youtube.com###guide [title="Shorts"]
+	youtube.com##.ytd-mini-guide-entry-renderer[title="Shorts"]
+	youtube.com##.ytd-mini-guide-entry-renderer[aria-label="Shorts"]
+
+	youtube.com##.pivot-shorts
+	youtube.com##ytm-reel-shelf-renderer
+	youtube.com##ytm-search ytm-video-with-context-renderer [data-style="SHORTS"]
+
+	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-grid-video-renderer [overlay-style="SHORTS"]
+	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-video-renderer [overlay-style="SHORTS"]
+	youtube.com##ytd-browse[page-subtype="subscriptions"] ytd-rich-item-renderer [overlay-style="SHORTS"]
+
+	youtube.com##yt-tab-shape[tab-title="Shorts"]
+	youtube.com##ytd-browse[page-subtype="history"] ytd-reel-shelf-renderer
+
+	facebook.com##:is([aria-posinset],[aria-describedby]:not([aria-posinset])) [href="/reel/?s=ifu_see_more"]:upward([aria-posinset],[aria-describedby]:not([aria-posinset]))   
+	facebook.com##div[role="tablist"]:has-text(Stories):has-text(Reels):has-text(Rooms):upward(4)
+	```
+
 - Highlight text in a webpage using `#:~:text=`, see it's guide: https://web.dev/articles/text-fragments, examples:
 	- https://www.tomshardware.com/tech-industry/researchers-develop-ground-penetrating-wireless-communications-tech-with-100m-range-magnetic-induction-based-method-could-help-reach-those-trapped-or-lost-underground#:~:text=The%20test%20equipment,radio%20signals%20effectively
 	- https://wiki.manjaro.org/index.php/Configure_Graphics_Cards#:~:text=SET%20LAUNCH

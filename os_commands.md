@@ -1,28 +1,48 @@
 ## Updates & Upgrades
 - Update mirror lists:
-	- first backup old mirror list: `$ sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/old-mirrorlist`
-	- using reflector: 
-		- dry run: ` $ reflector --verbose --ipv4 --protocol https --score 10 --sort rate`
-		- actually update the mirrors, needs `sudo`: `$ sudo reflector --verbose --protocol https --sort rate --download-timeout 6 --save /etc/pacman.d/mirrorlist` or limit the number: `$ sudo reflector --verbose --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist`
-		-  options:
-			- verbose: Give a more detailed output, where possible.
-			- ipv4: Select mirrors that support the IPv4 protocol.
-			- protocol: Select mirrors that support the specified protocol, such as HTTP, HTTPS, or FTP.
-			- score: Select a number of mirrors that have the best scores. Each mirror gets a score, with lower scores being better than higher scores. This is calculated from connection delay times, average connection duration, and the percentage of successfully completed test connections. Note that the “10” in the command line refers to how many best-scored mirrors we want returned. It doesn’t refer to the score itself.
-sort: Sorts the results. We have opted to sort by download rate. pacman tries the mirrors in the mirror list from top to bottom, until it finds one that is working, so it makes sense to have the fastest mirror first in the list. 
-			-  country: Select the regions we wish to include mirrors from. You can use country codes or country names.
-			- latest: We want to use the 20 most recently updated mirrors.
-			- download-timeout: Sets the duration in seconds before Reflector considers a repository offline.
-			- save: The file the results should be written to. The default location on Arch is "/etc/pacman.d/mirrorlist." 
+	- first backup mirror list: `$ sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.backup`
+	- update mirrorslist
+		- for artix, use rankmirrors` from the `pacman-contrib` package:
+			- `sudo pacman -S pacman-contrib`
+			- get artix's mirrorlist, use https://wiki.artixlinux.org/Main/Mirrors#Mirrorlist: https://gitea.artixlinux.org/packages/artix-mirrorlist/src/branch/master/mirrorlist. copy them to `/etc/pacman.d/mirrorlist`
+			- Generate a new mirror list sorted by connection speed: `sudo rankmirrors -v -n 0 /etc/pacman.d/mirrorlist.backup | sudo tee /etc/pacman.d/mirrorlist`
+		- using reflector: (can't be used for artix)
+			- dry run: ` $ reflector --verbose --ipv4 --protocol https --score 10 --sort rate`
+			- actually update the mirrors, needs `sudo`: `$ sudo reflector --verbose --protocol https --sort rate --download-timeout 6 --save /etc/pacman.d/mirrorlist` or limit the number: `$ sudo reflector --verbose --protocol https --sort rate --latest 20 --download-timeout 6 --save /etc/pacman.d/mirrorlist`
+			-  options:
+				- verbose: Give a more detailed output, where possible.
+				- ipv4: Select mirrors that support the IPv4 protocol.
+				- protocol: Select mirrors that support the specified protocol, such as HTTP, HTTPS, or FTP.
+				- score: Select a number of mirrors that have the best scores. Each mirror gets a score, with lower scores being better than higher scores. This is calculated from connection delay times, average connection duration, and the percentage of successfully completed test connections. Note that the “10” in the command line refers to how many best-scored mirrors we want returned. It doesn’t refer to the score itself.
+	sort: Sorts the results. We have opted to sort by download rate. pacman tries the mirrors in the mirror list from top to bottom, until it finds one that is working, so it makes sense to have the fastest mirror first in the list. 
+				-  country: Select the regions we wish to include mirrors from. You can use country codes or country names.
+				- latest: We want to use the 20 most recently updated mirrors.
+				- download-timeout: Sets the duration in seconds before Reflector considers a repository offline.
+				- save: The file the results should be written to. The default location on Arch is "/etc/pacman.d/mirrorlist." 
+		- using pacman-mirrors: (in manjaro)
+			- update all: `$ sudo pacman-mirrors -c all`
+			- only fastest 20: `$ sudo pacman-mirrors --fasttrack 20`
+			- if you had `error: can't sync database` use: `$ sudo pacman-mirrors -f5 && sudo pacman -Syu`
 
-	- using pacman-mirrors:
-		- update all: `$ sudo pacman-mirrors -c all`
-		- only fastest 20: `$ sudo pacman-mirrors --fasttrack 20`
-		- if you had `error: can't sync database` use: `$ sudo pacman-mirrors -f5 && sudo pacman -Syu`
 
 - Download only Packages only first: Use `pacman -Syuw` to download all packages first. This command can be safely interrupted and restarted. It will reuse any partially downloaded files if the server supports HTTP range requests.
-
+	- To force syncronization, use `-Syyu`
 - Then install: Once all downloads are complete, run `pacman -Su` to install the packages
+### dealing with pacman cache
+The pacman package manager in Arch Linux and its derivatives stores downloaded packages in `/var/cache/pacman/pkg/` and does not automatically remove old or uninstalled versions, which can consume significant disk space over time. The recommended way to clean unused cache is by using the `paccache` utility from the `pacman-contrib` package, which safely removes outdated packages while preserving recent versions for potential downgrades. For aggressive cleanup, `pacman -Scc` can wipe the entire cache, but this removes rollback capability.
+- Prerequisites
+	- Root or sudo access
+	- Install `pacman-contrib` if not already present: `sudo pacman -Sy pacman-contrib`
+
+- Step-by-step instructions
+	- To remove all cached versions except the **3 most recent** of each installed package (default and recommended): `sudo paccache -r`
+	- To keep only **1 recent version** instead of 3: `sudo paccache -rk1`
+	- To remove **all cached versions of uninstalled packages only**: `sudo paccache -ruk0`
+	- To **preview** what would be deleted without making changes: `sudo paccache -dr`
+	- To **completely clear the entire cache** (not recommended, removes rollback ability): `sudo pacman -Scc`
+
+Combining both strategies ensures thorough cleanup: `sudo paccache -ruk0 && sudo paccache -rk1`  
+This removes all uninstalled package caches and keeps only one version of installed ones.
 ## WIFI in aritx
 Connecting to Wi-Fi on Artix Linux with the **OpenRC init system** requires using command-line tools since network management isn't automated by default.  The most reliable methods involve either **ConnMan** (common in live environments) or **wpa_supplicant + dhcpcd** for manual setup.  Ensure your wireless interface is unblocked and recognized before proceeding. 
 - Tools
